@@ -1,0 +1,65 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+import appConfig from './src/config/brand.json';
+
+const LOCALES = ['fr', 'ar', 'en', 'es'];
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: appConfig.name,
+  slug: appConfig.slug,
+  scheme: appConfig.scheme,
+  version: appConfig.version,
+  orientation: 'portrait',
+  icon: './assets/icon.png',
+  userInterfaceStyle: 'light',
+  backgroundColor: '#F5F6FA',
+  ios: {
+    bundleIdentifier: appConfig.iosBundleId,
+    supportsTablet: false,
+    infoPlist: {
+      NSLocationWhenInUseUsageDescription:
+        'Votre position sert à trouver les professionnels les plus proches de vous.',
+    },
+  },
+  android: {
+    package: appConfig.androidPackage,
+    adaptiveIcon: {
+      backgroundColor: '#6050DC',
+      foregroundImage: './assets/android-icon-foreground.png',
+      backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
+    },
+    permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
+    predictiveBackGestureEnabled: false,
+  },
+  web: { favicon: './assets/favicon.png' },
+  plugins: [
+    'expo-router',
+    'expo-font',
+    'expo-image',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 120,
+        backgroundColor: '#6050DC',
+      },
+    ],
+    [
+      'expo-localization',
+      {
+        supportedLocales: { ios: LOCALES, android: LOCALES },
+        supportsRTL: true,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'Votre position sert à trouver les professionnels les plus proches de vous.',
+      },
+    ],
+  ],
+  experiments: { typedRoutes: true },
+});

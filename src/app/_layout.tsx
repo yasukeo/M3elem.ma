@@ -1,0 +1,89 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { LocaleProvider, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { ToastHost } from '@/components/ui';
+import { detectDeviceLanguage, initI18n } from '@/i18n';
+import { syncNativeDirection, useIsRTL } from '@/i18n/direction';
+import { hydrateSettings, useSettings } from '@/stores/settings';
+import { colors, fontAssets } from '@/theme';
+
+void SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 60_000 } },
+});
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [booted, setBooted] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      await hydrateSettings();
+      const language = useSettings.getState().language ?? detectDeviceLanguage();
+      initI18n(language);
+      const reloading = await syncNativeDirection(language);
+      if (!reloading && !cancelled) setBooted(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ready = booted && (fontsLoaded || !!fontError);
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  return <App />;
+}
+
+function App() {
+  const isRTL = useIsRTL();
+  const direction = isRTL ? 'rtl' : 'ltr';
+
+  return (
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          {/* Root `direction` = soft RTL in Expo Go; matches native RTL in real builds. */}
+          <View style={[styles.root, { direction }]}>
+            <LocaleProvider direction={direction}>
+              <StatusBar style="dark" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.background },
+                  animation: 'default',
+                }}
+              >
+                <Stack.Screen name="index" options={{ animation: 'none' }} />
+                <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+                <Stack.Screen name="results" />
+                <Stack.Screen name="categories" />
+                <Stack.Screen name="pro/[id]" />
+                <Stack.Screen name="tracking/[id]" options={{ gestureEnabled: false }} />
+              </Stack>
+            </LocaleProvider>
+            <ToastHost />
+          </View>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.background },
+});

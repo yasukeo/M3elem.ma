@@ -1,0 +1,135 @@
+/**
+ * Domain types. They mirror the Supabase schema planned for phase 2, so swapping
+ * the mock repository for the real one doesn't touch any screen.
+ */
+import type { I18nText } from '@/i18n/languages';
+import type { LatLng } from '@/lib/geo';
+
+export type CategoryType = 'service' | 'shop';
+
+/** Icon keys map to lucide icons in components/CategoryIcon. */
+export type CategoryIconKey =
+  | 'plumber'
+  | 'electrician'
+  | 'mechanic'
+  | 'architect'
+  | 'painter'
+  | 'carpenter'
+  | 'locksmith'
+  | 'cleaner'
+  | 'ac'
+  | 'mason'
+  | 'gardener'
+  | 'mover'
+  | 'welder'
+  | 'hardware'
+  | 'autoParts'
+  | 'materials'
+  | 'lighting'
+  | 'furniture'
+  | 'paintShop'
+  | 'sanitary'
+  | 'electricalSupply';
+
+export type Category = {
+  slug: string;
+  type: CategoryType;
+  icon: CategoryIconKey;
+  /** Singular trade name: "Plombier". */
+  name: I18nText;
+  /** Plural used in titles: "Plombiers près de vous". */
+  plural: I18nText;
+  /** Featured on Home's 4-column grid, in this order. */
+  featuredRank?: number;
+};
+
+export type Area = {
+  key: string;
+  name: I18nText;
+  city: I18nText;
+  center: LatLng;
+};
+
+export type SpokenLanguage = 'darija' | 'tamazight' | 'ar' | 'fr' | 'en' | 'es';
+
+export type ProService = {
+  id: string;
+  name: I18nText;
+  durationMin: number;
+  durationMax: number;
+  priceFrom: number;
+};
+
+export type Vehicle = {
+  model: string;
+  color: I18nText;
+  /** Moroccan plate: number | Arabic letter | region code, e.g. 12345 | أ | 6 */
+  plate: { number: string; letter: string; region: number };
+};
+
+export type Pro = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  /** Name in Arabic script, shown when the UI is in Arabic. */
+  fullNameAr: string;
+  categorySlug: string;
+  areaKey: string;
+  location: LatLng;
+  rating: number;
+  reviewsCount: number;
+  yearsExperience: number;
+  jobsDone: number;
+  priceFrom: number;
+  travelFee: number;
+  verified: boolean;
+  isAvailable: boolean;
+  responseMinutes: number;
+  languages: SpokenLanguage[];
+  bio: I18nText;
+  services: ProService[];
+  photosCount: number;
+  vehicle: Vehicle;
+  phone: string;
+};
+
+/** Pro enriched with distance from the user (what nearby_pros() will return). */
+export type NearbyPro = Pro & { distanceKm: number };
+
+export type Review = {
+  id: string;
+  proId: string;
+  authorFirstName: string;
+  authorLastInitial: string;
+  rating: number;
+  serviceId: string;
+  daysAgo: number;
+  text: I18nText;
+};
+
+export type BookingStatus = 'pending' | 'confirmed' | 'en_route' | 'on_site' | 'completed' | 'cancelled';
+
+export type Booking = {
+  id: string;
+  proId: string;
+  serviceId: string;
+  status: BookingStatus;
+  address: I18nText;
+  destination: LatLng;
+  /** Route the pro follows (from OSRM in phase 2). */
+  route: LatLng[];
+  etaMinutes: number;
+  securityCode: string;
+  createdAt: string;
+};
+
+export type ProSort = 'distance' | 'rating' | 'price';
+
+export type ProFilters = {
+  categorySlug?: string;
+  availableNow?: boolean;
+  verifiedOnly?: boolean;
+  minRating?: number;
+  sort?: ProSort;
+  query?: string;
+};

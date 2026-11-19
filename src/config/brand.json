@@ -1,0 +1,12 @@
+{
+  "name": "Hrayfi",
+  "wordmark": "hrayfi",
+  "nameAr": "حرايفي",
+  "slug": "hrayfi",
+  "scheme": "hrayfi",
+  "iosBundleId": "ma.hrayfi.app",
+  "androidPackage": "ma.hrayfi.app",
+  "version": "0.1.0",
+  "logo": { "points": 8, "innerRatio": 0.72, "holeRatio": 0.3 },
+  "support": { "phone": "+212522000000", "shareUrl": "https://hrayfi.ma" }
+}
