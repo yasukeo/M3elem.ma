@@ -123,7 +123,8 @@
     "favorite": "إضافة إلى المفضّلة",
     "unfavorite": "إزالة من المفضّلة",
     "shareMessage": "{{name}}، {{trade}} في {{area}}، على {{app}}: {{url}}",
-    "notFound": "هذا الملف لم يعد متاحاً."
+    "notFound": "هذا الملف لم يعد متاحاً.",
+    "freeTravel": "مجّاناً"
   },
   "time": {
     "today": "اليوم",

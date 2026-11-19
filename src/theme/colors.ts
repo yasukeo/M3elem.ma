@@ -37,6 +37,8 @@ export const colors = {
 
   // Overlays
   scrim: 'rgba(15, 18, 34, 0.45)',
+  onInkMuted: 'rgba(255, 255, 255, 0.78)',
+  primaryHalo: 'rgba(96, 80, 220, 0.18)',
   patternOnPrimary: '#FFFFFF',
   patternOnInk: '#FFFFFF',
 } as const;

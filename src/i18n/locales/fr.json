@@ -103,7 +103,8 @@
     "favorite": "Ajouter aux favoris",
     "unfavorite": "Retirer des favoris",
     "shareMessage": "{{name}}, {{trade}} à {{area}}, sur {{app}} : {{url}}",
-    "notFound": "Ce profil n'est plus disponible."
+    "notFound": "Ce profil n'est plus disponible.",
+    "freeTravel": "Offerts"
   },
   "time": {
     "today": "aujourd'hui",

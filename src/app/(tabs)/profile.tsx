@@ -1,0 +1,119 @@
+import { router } from 'expo-router';
+import { Briefcase, ChevronRight, CircleHelp, MapPin, RotateCcw, User, type LucideIcon } from 'lucide-react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { LanguageOption } from '@/components/LanguageOption';
+import { Button, Card, Divider, Icon, PressableScale, showToast, Text } from '@/components/ui';
+import { appConfig } from '@/config/app';
+import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
+import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
+import { useL10n } from '@/i18n/useL10n';
+import { useUserLocation } from '@/stores/location';
+import { saveSettings } from '@/stores/settings';
+import { colors, radii, screenPadding, space } from '@/theme';
+
+function Row({ icon, label, value, onPress }: { icon: LucideIcon; label: string; value?: string; onPress: () => void }) {
+  return (
+    <PressableScale onPress={onPress} scaleTo={0.99} style={styles.row} accessibilityLabel={value ? `${label}, ${value}` : label}>
+      <View style={styles.rowIcon}>
+        <Icon icon={icon} size={20} color="primary" />
+      </View>
+      <Text variant="bodyStrong" weight={600} style={styles.flex} numberOfLines={1}>
+        {label}
+      </Text>
+      {value ? (
+        <Text variant="small" color="muted" numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      <Icon icon={ChevronRight} size={20} color="muted" directional />
+    </PressableScale>
+  );
+}
+
+export default function Profile() {
+  const l = useL10n();
+  const current = useLanguage();
+  const areaKey = useUserLocation((s) => s.areaKey);
+
+  const pick = async (lang: Language) => {
+    if (lang === current) return;
+    if (!isExpoGo && isRTLLanguage(lang) !== isRTLLanguage(current)) showToast(l.t('profile.restartNote'));
+    await changeLanguage(lang);
+  };
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <Text variant="title" accessibilityRole="header">
+          {l.t('profile.title')}
+        </Text>
+
+        <Card style={styles.guest}>
+          <View style={styles.guestAvatar}>
+            <Icon icon={User} size={28} color="primary" />
+          </View>
+          <View style={styles.flex}>
+            <Text variant="h3" weight={800}>
+              {l.t('profile.guest')}
+            </Text>
+            <Text variant="small" color="muted">
+              {l.t('profile.guestSub')}
+            </Text>
+          </View>
+        </Card>
+        <Button label={l.t('profile.signIn')} variant="dark" size="md" onPress={() => showToast(l.t('common.comingSoon'))} />
+
+        <View>
+          <Text variant="label" color="muted" style={styles.sectionLabel}>
+            {l.t('profile.language')}
+          </Text>
+          <View style={styles.grid} accessibilityRole="radiogroup">
+            {[LANGUAGES.slice(0, 2), LANGUAGES.slice(2, 4)].map((row, i) => (
+              <View key={i} style={styles.gridRow}>
+                {row.map((lang) => (
+                  <LanguageOption key={lang} lang={lang} selected={current === lang} onPress={() => void pick(lang)} />
+                ))}
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <Card>
+          <Row icon={MapPin} label={l.t('profile.location')} value={l.areaLabel(areaKey)} onPress={() => showToast(l.t('common.comingSoon'))} />
+          <Divider inset={68} />
+          <Row icon={Briefcase} label={l.t('profile.becomePro', { app: appConfig.name })} onPress={() => showToast(l.t('common.comingSoon'))} />
+          <Divider inset={68} />
+          <Row icon={CircleHelp} label={l.t('profile.help')} onPress={() => void Linking.openURL(`tel:${appConfig.support.phone}`)} />
+          <Divider inset={68} />
+          <Row
+            icon={RotateCcw}
+            label={l.t('profile.replayOnboarding')}
+            onPress={async () => {
+              await saveSettings({ hasOnboarded: false });
+              router.replace('/welcome');
+            }}
+          />
+        </Card>
+
+        <Text variant="caption" color="muted" align="center" weight={500}>
+          {appConfig.name} · {l.t('profile.version', { version: appConfig.version })}
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  scroll: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.huge, gap: space.xl },
+  guest: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg },
+  guestAvatar: { width: 60, height: 60, borderRadius: radii.input, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  sectionLabel: { marginBottom: space.md },
+  grid: { gap: space.md },
+  gridRow: { flexDirection: 'row', gap: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 64 },
+  rowIcon: { width: 40, height: 40, borderRadius: radii.sm, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+});
