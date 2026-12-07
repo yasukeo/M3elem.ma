@@ -37,15 +37,25 @@ async function exec(label, sql) {
   }
 }
 
+// A check passes when expect() returns true. A query error is handed to expect() as an Error
+// (for "must be refused" checks); if expect() then throws, the check fails with the SQL error.
+const safe = (expect, value) => {
+  try {
+    return expect(value) === true;
+  } catch {
+    return false;
+  }
+};
+
 async function check(label, sql, expect) {
   try {
     const res = await db.query(sql);
     const value = res.rows;
-    const pass = expect(value);
+    const pass = safe(expect, value);
     console.log(`${pass ? 'ok  ' : 'FAIL'} ${label}${pass ? '' : ' → ' + JSON.stringify(value).slice(0, 300)}`);
     if (!pass) process.exitCode = 1;
   } catch (e) {
-    const pass = expect(e);
+    const pass = safe(expect, e);
     console.log(`${pass ? 'ok  ' : 'FAIL'} ${label}${pass ? ' (refused as expected)' : ': ' + e.message}`);
     if (!pass) process.exitCode = 1;
   }
@@ -121,5 +131,57 @@ await check('client: live location hidden once job completed', `select count(*):
 await check('client: submit review', `select public.submit_review((select id from public.bookings limit 1), 5::smallint, 'Parfait', 'fr') id`, (r) => typeof r[0].id === 'string');
 await check('client: second review refused', `select public.submit_review((select id from public.bookings limit 1), 4::smallint)`, (e) => e instanceof Error);
 await check('rating recomputed from reviews', `select reviews_count from public.pros_public where slug = 'karim-benali'`, (r) => r[0].reviews_count === 5);
+
+// ── Pro mode: a user creates a listing, receives a request, accepts, drives, finishes ──
+const PRO = '33333333-3333-3333-3333-333333333333';
+const MYPRO = `(select id from public.pros where profile_id = '${PRO}')`;
+const SERVICES = JSON.stringify([
+  { name: { fr: 'Réparation de fuite', ar: 'إصلاح تسرّب', en: 'Leak repair', es: 'Reparación de fuga' }, duration_min: 30, duration_max: 60, price_from: 160 },
+  { name: { fr: 'Débouchage', ar: 'تسريح القنوات', en: 'Unblocking', es: 'Desatasco' }, duration_min: 45, duration_max: 90, price_from: 210 },
+]).replace(/'/g, "''");
+await exec('reset role (pro mode)', 'reset role;');
+await exec('pro signs up', `insert into auth.users (id, phone) values ('${PRO}', '212600000003');`);
+await exec('as pro', as('authenticated', PRO));
+await check(
+  'pro: become_pro creates a listing',
+  `select public.become_pro('Yassine', 'Amrani', 'plombier', 'agdal', 6::smallint, array['darija','fr'], 40, '${SERVICES}'::jsonb, null, 'Plombier à Agdal.') id`,
+  (r) => typeof r[0].id === 'string',
+);
+await check('pro: only one listing per account', `select public.become_pro('Y', 'A', 'plombier', 'agdal', 1::smallint, '{}', 0, '${SERVICES}'::jsonb)`, (e) => e instanceof Error);
+await check('pro: listing is public, unverified, 2 services, phone stored', `select v.verified, v.price_from, (select count(*)::int from public.pro_services s where s.pro_id = v.id) n from public.pros_public v where v.id = ${MYPRO}`, (r) => r[0].verified === false && r[0].price_from === 160 && r[0].n === 2);
+await check('pro: profile role is pro', `select role from public.profiles where id = '${PRO}'`, (r) => r[0].role === 'pro');
+await check('pro: cannot book own listing', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'x', 33.99, -6.85)`, (e) => e instanceof Error);
+await check('pro: availability toggle', `update public.pros set is_available = false where id = ${MYPRO} returning is_available`, (r) => r[0].is_available === false);
+await check('pro: cannot self-verify', `update public.pros set verified = true where id = ${MYPRO}`, (e) => e instanceof Error);
+
+await exec('as client (pro flow)', as('authenticated', CLIENT));
+await check('client: books the real pro', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'Rue Oued Ziz', 33.99529, -6.848845) id`, (r) => typeof r[0].id === 'string');
+await check('client: booking a real pro starts pending', `select status from public.bookings_view where pro_id = ${MYPRO}`, (r) => r.length === 1 && r[0].status === 'pending');
+await check('client: second booking (to decline)', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'Rue Oued Ziz', 33.99529, -6.848845) id`, (r) => typeof r[0].id === 'string');
+
+await exec('as other client', as('authenticated', OTHER));
+await check('other: cannot accept someone else’s job', `select public.update_booking_status((select id from public.bookings_view where pro_id = ${MYPRO} limit 1), 'confirmed')`, (e) => e instanceof Error);
+
+await exec('as pro again', as('authenticated', PRO));
+await check('pro: sees its 2 requests', `select count(*)::int n from public.bookings_view where pro_id = ${MYPRO} and status = 'pending'`, (r) => r[0].n === 2);
+await check('pro: cannot read the codes', `select count(*)::int n from public.booking_secrets`, (r) => r[0].n === 0);
+await check('pro: client contact for a request', `select first_name, phone from public.booking_client_contact((select id from public.bookings_view where pro_id = ${MYPRO} order by created_at limit 1))`, (r) => r.length === 1 && r[0].phone === '+212600000001');
+await check('pro: decline the newest', `select public.update_booking_status((select id from public.bookings_view where pro_id = ${MYPRO} order by created_at desc limit 1), 'cancelled')`, (r) => r.length === 1);
+await check('pro: accept the first', `select public.update_booking_status((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'pending' limit 1), 'confirmed')`, (r) => r.length === 1);
+await check('pro: on the way', `select public.update_booking_status((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'confirmed' limit 1), 'en_route')`, (r) => r.length === 1);
+await check('pro: shares position (own listing, no pro id needed)', `select public.upsert_live_location(33.996, -6.85, 45, 25)`, (r) => r.length === 1);
+await check('pro: arrived', `select public.update_booking_status((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'en_route' limit 1), 'on_site')`, (r) => r.length === 1);
+await check('pro: cannot complete before the code', `select public.complete_booking((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'on_site' limit 1), 180)`, (e) => e instanceof Error);
+
+await exec('as client (code)', as('authenticated', CLIENT));
+await check('client: sees the decline as the pro’s', `select cancelled_by_pro from public.bookings_view where pro_id = ${MYPRO} and status = 'cancelled'`, (r) => r[0].cancelled_by_pro === true);
+await check('client: sees the pro moving', `select lat from public.pro_live_locations where pro_id = ${MYPRO}`, (r) => r[0].lat === 33.996);
+await exec('stash code', `reset role; create temp table code_stash as select s.security_code from public.booking_secrets s join public.bookings b on b.id = s.booking_id where b.pro_id = ${MYPRO} and b.status = 'on_site'; grant select on code_stash to authenticated;`);
+
+await exec('as pro (finish)', as('authenticated', PRO));
+await check('pro: types the client’s code', `select public.verify_security_code((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'on_site' limit 1), (select security_code from code_stash)) ok`, (r) => r[0].ok === true);
+await check('pro: completes with final price', `select public.complete_booking((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'on_site' limit 1), 180)`, (r) => r.length === 1);
+await check('pro: earnings data', `select final_price, (select jobs_done from public.pros_public where id = ${MYPRO}) jobs from public.bookings_view where pro_id = ${MYPRO} and status = 'completed'`, (r) => r[0].final_price === 180 && r[0].jobs === 1);
+await check('pro: no client contact once finished', `select count(*)::int n from public.booking_client_contact((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'completed' limit 1))`, (r) => r[0].n === 0);
 
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
