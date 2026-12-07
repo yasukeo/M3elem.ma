@@ -33,7 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     permissions: ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'],
     predictiveBackGestureEnabled: false,
   },
-  web: { favicon: './assets/favicon.png' },
+  // Mobile only: react-native-maps and the native bottom sheet have no web build.
+  platforms: ['ios', 'android'],
   plugins: [
     'expo-router',
     'expo-font',
