@@ -12,12 +12,15 @@ import type {
   BookingStatus,
   Category,
   CategoryType,
+  ChatMessage,
   ClientContact,
+  Conversation,
   LiveLocation,
   MyPro,
   NearbyPro,
   NewBooking,
   NewProListing,
+  OutgoingMessage,
   ProFilters,
   Review,
 } from './types';
@@ -58,4 +61,17 @@ export interface Repository {
   shareLocation(position: LatLng, heading: number | null, speedKmh: number | null): Promise<void>;
   /** Short-lived URLs for the problem photos attached to a booking. */
   getBookingPhotoUrls(paths: string[]): Promise<string[]>;
+
+  // ── Chat (client ↔ pro, one thread per booking) ──
+  /** The signed-in user's id as stored in messages.sender_id. */
+  currentUserId(): string | null;
+  listConversations(): Promise<Conversation[]>;
+  listMessages(bookingId: string): Promise<ChatMessage[]>;
+  sendMessage(bookingId: string, message: OutgoingMessage): Promise<ChatMessage>;
+  /** Marks the other side's messages as read. */
+  markMessagesRead(bookingId: string): Promise<void>;
+  /** Short-lived URLs for chat photos, keyed by storage path. */
+  getChatPhotoUrls(paths: string[]): Promise<Record<string, string>>;
+  /** Any new or read message visible to this user. @returns unsubscribe */
+  subscribeMessages(onChange: (bookingId: string) => void): () => void;
 }

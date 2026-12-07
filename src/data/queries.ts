@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 
 import { repo } from './repo';
-import type { CategoryType, MyPro, NewBooking, NewProListing, ProFilters } from './types';
+import type { CategoryType, ChatMessage, Conversation, MyPro, NewBooking, NewProListing, OutgoingMessage, ProFilters } from './types';
 
 export const qk = {
   categories: (type?: CategoryType) => ['categories', type ?? 'all'] as const,
@@ -195,6 +195,116 @@ export function useBookingPhotos(paths: string[]) {
     staleTime: 50 * 60_000, // signed URLs last an hour
   });
 }
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+
+export const chatKeys = {
+  inbox: (userId: string | null) => ['chat', 'inbox', userId] as const,
+  messages: (bookingId: string) => ['chat', 'messages', bookingId] as const,
+  photos: (paths: string[]) => ['chat', 'photos', ...paths] as const,
+};
+
+/** Inbox rows for the signed-in user (both sides: as client and as pro). */
+export function useConversations() {
+  const userId = useAuth((s) => s.userId);
+  return useQuery({
+    queryKey: chatKeys.inbox(userId),
+    queryFn: () => repo.listConversations(),
+    enabled: !repo.live || !!userId,
+  });
+}
+
+/** Unread messages, for the tab badge of one side. */
+export function useUnreadCount(asPro: boolean): number {
+  const { data = [] } = useConversations();
+  return data.reduce((n, c) => (c.asPro === asPro ? n + c.unread : n), 0);
+}
+
+/** Newest first (the chat list is inverted). */
+export function useMessages(bookingId: string | undefined) {
+  return useQuery({
+    queryKey: chatKeys.messages(bookingId ?? ''),
+    queryFn: () => repo.listMessages(bookingId ?? ''),
+    enabled: !!bookingId,
+    staleTime: 0,
+  });
+}
+
+/** Sends with an optimistic bubble; a failed message stays in the list, marked failed. */
+export function useSendMessage(bookingId: string) {
+  const qc = useQueryClient();
+  const key = chatKeys.messages(bookingId);
+  return useMutation({
+    mutationFn: ({ message }: { message: OutgoingMessage; localId: string }) => repo.sendMessage(bookingId, message),
+    onMutate: async ({ message, localId }) => {
+      await qc.cancelQueries({ queryKey: key });
+      const draft: ChatMessage = {
+        id: localId,
+        bookingId,
+        senderId: repo.currentUserId() ?? '',
+        body: message.body?.trim() || null,
+        imagePath: message.imageUri ?? null,
+        readAt: null,
+        createdAt: new Date().toISOString(),
+        pending: true,
+      };
+      qc.setQueryData<ChatMessage[]>(key, (old = []) => [draft, ...old.filter((m) => m.id !== localId)]);
+    },
+    onSuccess: (sent, { localId, message }) => {
+      // Keep the local image URI so the photo doesn't flash while the signed URL loads.
+      const shown = message.imageUri ? { ...sent, localImageUri: message.imageUri } : sent;
+      qc.setQueryData<ChatMessage[]>(key, (old = []) => {
+        const rest = old.filter((m) => m.id !== localId && m.id !== sent.id);
+        return [shown, ...rest];
+      });
+    },
+    onError: (_e, { localId }) => {
+      qc.setQueryData<ChatMessage[]>(key, (old = []) => old.map((m) => (m.id === localId ? { ...m, pending: false, failed: true } : m)));
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['chat', 'inbox'] }),
+  });
+}
+
+/** Marks the other side's messages read when the thread is open and has unread ones. */
+export function useMarkRead(bookingId: string | undefined, messages: ChatMessage[] | undefined) {
+  const qc = useQueryClient();
+  const me = repo.currentUserId();
+  const hasUnread = !!messages?.some((m) => m.senderId !== me && !m.readAt && !m.pending);
+  useEffect(() => {
+    if (!bookingId || !hasUnread) return;
+    void repo
+      .markMessagesRead(bookingId)
+      .then(() => {
+        void qc.invalidateQueries({ queryKey: chatKeys.messages(bookingId) });
+        void qc.invalidateQueries({ queryKey: ['chat', 'inbox'] });
+      })
+      .catch(() => undefined);
+  }, [bookingId, hasUnread, qc]);
+}
+
+export function useChatPhotoUrls(paths: string[]) {
+  return useQuery({
+    queryKey: chatKeys.photos(paths),
+    queryFn: () => repo.getChatPhotoUrls(paths),
+    enabled: paths.length > 0,
+    staleTime: 50 * 60_000,
+  });
+}
+
+/** One app-wide subscription: refreshes the inbox and the open thread on any message event. */
+export function useChatRealtime() {
+  const qc = useQueryClient();
+  const userId = useAuth((s) => s.userId);
+  useEffect(() => {
+    if (repo.live && !userId) return;
+    return repo.subscribeMessages((bookingId) => {
+      void qc.invalidateQueries({ queryKey: chatKeys.messages(bookingId) });
+      void qc.invalidateQueries({ queryKey: ['chat', 'inbox'] });
+    });
+  }, [qc, userId]);
+}
+
+export type { Conversation };
 
 export const isLiveBackend = repo.live;
 export { repo };

@@ -190,3 +190,45 @@ export type ProFilters = {
   sort?: ProSort;
   query?: string;
 };
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+
+/** One message in the chat attached to a booking. */
+export type ChatMessage = {
+  id: string;
+  bookingId: string;
+  senderId: string;
+  body: string | null;
+  /** Storage path in chat-photos (or a local URI while sending / in mock mode). */
+  imagePath: string | null;
+  readAt: string | null;
+  createdAt: string;
+  /** Local only: optimistic message waiting for the server. */
+  pending?: boolean;
+  /** Local only: the send failed; tap to retry. */
+  failed?: boolean;
+  /** Local only: the picked photo, shown until the signed URL is ready. */
+  localImageUri?: string;
+};
+
+/** A row of the inbox: one booking and its latest message. */
+export type Conversation = {
+  bookingId: string;
+  /** True when the signed-in user is the pro on this booking. */
+  asPro: boolean;
+  proId: string;
+  proFirstName: string;
+  proLastName: string;
+  categorySlug: string;
+  /** Empty when the client never set a first name. */
+  clientFirstName: string;
+  serviceName: I18nText | null;
+  status: BookingStatus;
+  lastBody: string | null;
+  lastHasImage: boolean;
+  lastAt: string;
+  lastFromMe: boolean;
+  unread: number;
+};
+
+export type OutgoingMessage = { body?: string; imageUri?: string };

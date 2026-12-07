@@ -16,7 +16,7 @@ import { PlateBadge } from '@/components/PlateBadge';
 import { StepProgress } from '@/components/StepProgress';
 import { Button, EmptyState, IconButton, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
-import { repo, useBooking, useCancelBooking, usePro } from '@/data/queries';
+import { repo, useBooking, useCancelBooking, useConversations, usePro } from '@/data/queries';
 import { stepFor, useTrackingFeed } from '@/features/tracking/useTrackingFeed';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay, initials } from '@/lib/format';
@@ -29,6 +29,8 @@ export default function Tracking() {
   const mapRef = useRef<MapView>(null);
   const fitted = useRef(false);
   const { data: booking, isLoading } = useBooking(id);
+  const { data: inbox = [] } = useConversations();
+  const unread = inbox.find((c) => c.bookingId === id)?.unread ?? 0;
   const { data: pro } = usePro(booking?.proId);
   const cancel = useCancelBooking();
   const feed = useTrackingFeed(booking, pro);
@@ -202,7 +204,14 @@ export default function Tracking() {
               <View style={styles.actions}>
                 <IconButton icon={Phone} label={l.t('tracking.call')} variant="primary" size={44} onPress={() => void onCall()} />
                 <IconButton icon={ShareIcon} label={l.t('tracking.share')} variant="fill" size={44} onPress={onShare} />
-                <IconButton icon={MessageSquare} label={l.t('tracking.message')} variant="fill" size={44} onPress={() => showToast(l.t('common.comingSoon'))} />
+                <IconButton
+                  icon={MessageSquare}
+                  label={l.t('chat.writeTo', { name: shortName })}
+                  variant="fill"
+                  size={44}
+                  badge={unread > 0}
+                  onPress={() => router.push({ pathname: '/chat/[bookingId]', params: { bookingId: booking.id, mode: 'client' } })}
+                />
               </View>
             ) : null}
           </View>

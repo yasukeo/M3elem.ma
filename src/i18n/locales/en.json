@@ -372,6 +372,37 @@
     "pausedTitle": "Paused",
     "availableSubV2": "Nearby clients can see you",
     "pausedSub": "You won’t get new requests",
-    "weekdays": "M,T,W,T,F,S,S"
+    "weekdays": "M,T,W,T,F,S,S",
+    "tabMessages": "Messages"
+  },
+  "chat": {
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "addPhoto": "Send a photo",
+    "photo": "Photo",
+    "youPrefix": "You: {{text}}",
+    "sending": "Sending…",
+    "sent": "Sent",
+    "read": "Read",
+    "failed": "Not sent · Tap to retry",
+    "emptyTitle": "Say hello to {{name}}",
+    "emptyBodyClient": "Share the floor, building code or how to get in, or send a photo of the problem.",
+    "emptyBodyPro": "Confirm your arrival time or ask the client a question.",
+    "closed": "Request cancelled: this conversation is closed.",
+    "quickClient1": "Around what time will you arrive?",
+    "quickClient2": "I’m home, just ring the intercom.",
+    "quickClient3": "Please call me when you get here.",
+    "quickPro1": "Got it, I’m on my way.",
+    "quickPro2": "I’ll be there in 10 minutes.",
+    "quickPro3": "I’m at your door.",
+    "mockReply": "Got it, thanks! I’ll keep you posted.",
+    "messageMine": "Your message, {{time}}",
+    "messageFrom": "Message from {{name}}, {{time}}",
+    "unread_one": "{{count}} unread message",
+    "unread_other": "{{count}} unread messages",
+    "writeTo": "Message {{name}}",
+    "emptyProTitle": "No conversations yet",
+    "emptyProBody": "Clients can message you as soon as they book you.",
+    "openPhoto": "Open photo"
   }
 }

@@ -1,4 +1,6 @@
+import { i18n } from '@/i18n';
 import { distanceKm } from '@/lib/geo';
+import { useAuth } from '@/stores/auth';
 
 import { applyFilters } from './filters';
 import { areas } from './mock/areas';
@@ -6,9 +8,15 @@ import { categories } from './mock/categories';
 import { pros } from './mock/pros';
 import { reviewsFor } from './mock/reviews';
 import type { Repository } from './repository';
-import type { Booking, NearbyPro } from './types';
+import type { Booking, ChatMessage, Conversation, NearbyPro } from './types';
 
 const bookings: Booking[] = [];
+const messages: ChatMessage[] = [];
+const messageListeners = new Set<(bookingId: string) => void>();
+const MOCK_PRO_SENDER = 'mock-pro';
+const me = () => useAuth.getState().userId ?? 'mock-me';
+const emitMessage = (bookingId: string) => messageListeners.forEach((fn) => fn(bookingId));
+const ONGOING = new Set<Booking['status']>(['pending', 'confirmed', 'en_route', 'on_site']);
 const PRO_MODE_UNAVAILABLE = 'pro_mode_requires_supabase';
 
 const tick = <T,>(value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), 120));
@@ -136,5 +144,82 @@ export const mockRepository: Repository = {
   async getBookingPhotoUrls(paths) {
     // Mock bookings keep the local file URIs.
     return paths;
+  },
+
+  // ── Chat: in memory; the pro answers the first message so the demo feels alive ──
+  currentUserId() {
+    return me();
+  },
+  async listConversations() {
+    const list = bookings
+      .map((b): Conversation | null => {
+        const pro = pros.find((p) => p.id === b.proId);
+        const thread = messages.filter((m) => m.bookingId === b.id);
+        const last = thread[thread.length - 1];
+        if (!pro || (!last && !ONGOING.has(b.status))) return null;
+        return {
+          bookingId: b.id,
+          asPro: false,
+          proId: pro.id,
+          proFirstName: pro.firstName,
+          proLastName: pro.lastName,
+          categorySlug: pro.categorySlug,
+          clientFirstName: '',
+          serviceName: pro.services.find((s) => s.id === b.serviceId)?.name ?? null,
+          status: b.status,
+          lastBody: last?.body ?? null,
+          lastHasImage: !!last?.imagePath,
+          lastAt: last?.createdAt ?? b.createdAt,
+          lastFromMe: last?.senderId === me(),
+          unread: thread.filter((m) => m.senderId !== me() && !m.readAt).length,
+        };
+      })
+      .filter((c): c is Conversation => !!c);
+    return tick(list.sort((a, b) => b.lastAt.localeCompare(a.lastAt)));
+  },
+  async listMessages(bookingId) {
+    return tick(messages.filter((m) => m.bookingId === bookingId).reverse());
+  },
+  async sendMessage(bookingId, message) {
+    const sent: ChatMessage = {
+      id: `msg_${Date.now().toString(36)}`,
+      bookingId,
+      senderId: me(),
+      body: message.body?.trim() || null,
+      imagePath: message.imageUri ?? null,
+      readAt: null,
+      createdAt: new Date().toISOString(),
+    };
+    const first = !messages.some((m) => m.bookingId === bookingId);
+    messages.push(sent);
+    if (first) {
+      setTimeout(() => {
+        sent.readAt = new Date().toISOString();
+        messages.push({
+          id: `msg_${Date.now().toString(36)}_r`,
+          bookingId,
+          senderId: MOCK_PRO_SENDER,
+          body: i18n.t('chat.mockReply'),
+          imagePath: null,
+          readAt: null,
+          createdAt: new Date().toISOString(),
+        });
+        emitMessage(bookingId);
+      }, 2500);
+    }
+    return tick(sent);
+  },
+  async markMessagesRead(bookingId) {
+    const now = new Date().toISOString();
+    for (const m of messages) if (m.bookingId === bookingId && m.senderId !== me() && !m.readAt) m.readAt = now;
+    return tick(undefined);
+  },
+  async getChatPhotoUrls(paths) {
+    // Mock photos stay as local file URIs.
+    return Object.fromEntries(paths.map((p) => [p, p]));
+  },
+  subscribeMessages(onChange) {
+    messageListeners.add(onChange);
+    return () => void messageListeners.delete(onChange);
   },
 };

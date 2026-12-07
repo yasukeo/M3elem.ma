@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components/ui';
+import { useChatRealtime } from '@/data/queries';
 import { detectDeviceLanguage, initI18n } from '@/i18n';
 import { syncNativeDirection, useIsRTL } from '@/i18n/direction';
 import { initAuth } from '@/stores/auth';
@@ -58,6 +59,7 @@ function App() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           {/* Root `direction` = soft RTL in Expo Go; matches native RTL in real builds. */}
+          <ChatRealtime />
           <View style={[styles.root, { direction }]}>
             <LocaleProvider direction={direction}>
               <StatusBar style="dark" />
@@ -81,6 +83,7 @@ function App() {
                 <Stack.Screen name="become-pro" options={{ animation: 'slide_from_bottom' }} />
                 <Stack.Screen name="espace-pro" options={{ animation: 'fade' }} />
                 <Stack.Screen name="job/[id]" />
+                <Stack.Screen name="chat/[bookingId]" />
               </Stack>
             </LocaleProvider>
             <ToastHost />
@@ -89,6 +92,12 @@ function App() {
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** Keeps every chat thread and the inbox live while the app is open. */
+function ChatRealtime() {
+  useChatRealtime();
+  return null;
 }
 
 const styles = StyleSheet.create({

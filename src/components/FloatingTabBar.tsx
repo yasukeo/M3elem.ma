@@ -23,6 +23,7 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
           const focused = index === state.index;
           const options = descriptors[route.key]?.options;
           const label = typeof options?.title === 'string' ? options.title : route.name;
+          const badge = options?.tabBarBadge;
           const onPress = () => {
             void Haptics.selectionAsync();
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -35,12 +36,21 @@ export function FloatingTabBar({ state, descriptors, emitter, navigateToTab, ins
               onPress={onPress}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
+              accessibilityLabel={badge ? `${label}, ${String(badge)}` : label}
               hitSlop={4}
               style={styles.slot}
             >
               <Animated.View layout={LinearTransition.springify().damping(16).stiffness(180)} style={[styles.item, focused && styles.itemOn]}>
-                {options?.tabBarIcon?.({ focused, color, size: 22 })}
+                <View>
+                  {options?.tabBarIcon?.({ focused, color, size: 22 })}
+                  {badge ? (
+                    <View style={[styles.badge, { borderColor: focused ? colors.primary : tone === 'night' ? colors.nightCard : colors.ink }]}>
+                      <Text variant="caption" weight={800} color="onAccent" ltr style={styles.badgeText}>
+                        {typeof badge === 'number' && badge > 9 ? '9+' : String(badge)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 {focused ? (
                   <Animated.View entering={FadeIn.duration(220)}>
                     <Text variant="smallStrong" weight={700} color="white" numberOfLines={1}>
@@ -70,4 +80,18 @@ const styles = StyleSheet.create({
   slot: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   item: { height: 48, minWidth: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   itemOn: { backgroundColor: colors.primary, paddingHorizontal: 18 },
+  badge: {
+    position: 'absolute',
+    top: -7,
+    end: -10,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    paddingHorizontal: 4,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontSize: 10, lineHeight: 13 },
 });

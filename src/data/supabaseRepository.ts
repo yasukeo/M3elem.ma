@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 
 import { applyFilters } from './filters';
 import type { Repository } from './repository';
-import type { Area, Booking, Category, LiveLocation, NearbyPro, ProService, Review, SpokenLanguage } from './types';
+import type { Area, Booking, Category, ChatMessage, Conversation, LiveLocation, NearbyPro, ProService, Review, SpokenLanguage } from './types';
 
 // ── Row shapes (see supabase/migrations) ─────────────────────────────────────
 type ProRow = {
@@ -58,6 +58,23 @@ type BookingRow = {
   cancelled_by_pro: boolean;
   final_price: number | null;
   created_at: string;
+};
+type MessageRow = { id: string; booking_id: string; sender_id: string; body: string | null; image_path: string | null; read_at: string | null; created_at: string };
+type ConversationRow = {
+  booking_id: string;
+  as_pro: boolean;
+  pro_id: string;
+  pro_first_name: string;
+  pro_last_name: string;
+  category_slug: string;
+  client_first_name: string;
+  service_name: I18nText | null;
+  status: Booking['status'];
+  last_body: string | null;
+  last_has_image: boolean;
+  last_at: string;
+  last_from_me: boolean;
+  unread: number;
 };
 type LiveRow = { pro_id: string; lat: number; lng: number; heading: number | null; updated_at: string };
 
@@ -126,6 +143,27 @@ function toBooking(row: BookingRow, code: string | null): Booking {
   };
 }
 
+const MESSAGE_COLUMNS = 'id, booking_id, sender_id, body, image_path, read_at, created_at';
+
+function toMessage(row: MessageRow): ChatMessage {
+  return {
+    id: row.id,
+    bookingId: row.booking_id,
+    senderId: row.sender_id,
+    body: row.body,
+    imagePath: row.image_path,
+    readAt: row.read_at,
+    createdAt: row.created_at,
+  };
+}
+
+function contentType(ext: string): string {
+  if (ext === 'png') return 'image/png';
+  if (ext === 'heic') return 'image/heic';
+  if (ext === 'webp') return 'image/webp';
+  return 'image/jpeg';
+}
+
 function toLive(row: LiveRow): LiveLocation {
   return { latitude: row.lat, longitude: row.lng, heading: row.heading, updatedAt: row.updated_at };
 }
@@ -155,7 +193,7 @@ async function uploadBookingPhoto(uid: string, uri: string, index: number): Prom
   const body = await (await fetch(uri)).arrayBuffer();
   const { error } = await requireSupabase()
     .storage.from('booking-photos')
-    .upload(path, body, { contentType: ext === 'png' ? 'image/png' : ext === 'heic' ? 'image/heic' : 'image/jpeg' });
+    .upload(path, body, { contentType: contentType(ext) });
   if (error) throw error;
   return path;
 }
@@ -429,5 +467,93 @@ export const supabaseRepository: Repository = {
     const { data, error } = await requireSupabase().storage.from('booking-photos').createSignedUrls(paths, 60 * 60);
     if (error) throw error;
     return (data ?? []).map((d) => d.signedUrl).filter((u): u is string => !!u);
+  },
+
+  // ── Chat ──────────────────────────────────────────────────────────────────
+  currentUserId() {
+    return useAuth.getState().userId;
+  },
+
+  async listConversations() {
+    const { data, error } = await requireSupabase().rpc('my_conversations');
+    if (error) throw error;
+    return ((data ?? []) as ConversationRow[]).map(
+      (r): Conversation => ({
+        bookingId: r.booking_id,
+        asPro: r.as_pro,
+        proId: r.pro_id,
+        proFirstName: r.pro_first_name,
+        proLastName: r.pro_last_name,
+        categorySlug: r.category_slug,
+        clientFirstName: r.client_first_name,
+        serviceName: r.service_name,
+        status: r.status,
+        lastBody: r.last_body,
+        lastHasImage: r.last_has_image,
+        lastAt: r.last_at,
+        lastFromMe: r.last_from_me,
+        unread: r.unread,
+      }),
+    );
+  },
+
+  async listMessages(bookingId) {
+    const { data, error } = await requireSupabase()
+      .from('messages')
+      .select(MESSAGE_COLUMNS)
+      .eq('booking_id', bookingId)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return ((data ?? []) as MessageRow[]).map(toMessage);
+  },
+
+  async sendMessage(bookingId, message) {
+    const uid = useAuth.getState().userId;
+    if (!uid) throw new Error('not_authenticated');
+    const sb = requireSupabase();
+    let imagePath: string | null = null;
+    if (message.imageUri) {
+      const ext = (/\.(\w+)(?:\?|$)/.exec(message.imageUri)?.[1] ?? 'jpg').toLowerCase();
+      imagePath = `${bookingId}/${uid}-${Date.now().toString(36)}.${ext}`;
+      const body = await (await fetch(message.imageUri)).arrayBuffer();
+      const { error: upErr } = await sb.storage.from('chat-photos').upload(imagePath, body, { contentType: contentType(ext) });
+      if (upErr) throw upErr;
+    }
+    const text = message.body?.trim() || null;
+    const { data, error } = await sb
+      .from('messages')
+      .insert({ booking_id: bookingId, sender_id: uid, body: text, image_path: imagePath })
+      .select(MESSAGE_COLUMNS)
+      .single();
+    if (error) throw error;
+    return toMessage(data as MessageRow);
+  },
+
+  async markMessagesRead(bookingId) {
+    const { error } = await requireSupabase().rpc('mark_messages_read', { p_booking_id: bookingId });
+    if (error) throw error;
+  },
+
+  async getChatPhotoUrls(paths) {
+    if (paths.length === 0) return {};
+    const { data, error } = await requireSupabase().storage.from('chat-photos').createSignedUrls(paths, 60 * 60);
+    if (error) throw error;
+    const out: Record<string, string> = {};
+    for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+    return out;
+  },
+
+  subscribeMessages(onChange) {
+    const sb = requireSupabase();
+    // Postgres Changes respect RLS: only threads this user takes part in arrive here.
+    const channel = sb
+      .channel(`messages:${useAuth.getState().userId ?? 'anon'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const row = (payload.new ?? payload.old) as Partial<MessageRow> | undefined;
+        if (row?.booking_id) onChange(row.booking_id);
+      })
+      .subscribe();
+    return () => void sb.removeChannel(channel);
   },
 };

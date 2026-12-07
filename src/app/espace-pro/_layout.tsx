@@ -1,13 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
-import { Inbox, User, Wallet, type LucideIcon } from 'lucide-react-native';
+import { Inbox, MessageSquare, User, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { ActivityIndicator, StyleSheet, View, type ColorValue } from 'react-native';
 
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { showToast } from '@/components/ui';
-import { useMyPro, useProBookingsRealtime } from '@/data/queries';
+import { useMyPro, useProBookingsRealtime, useUnreadCount } from '@/data/queries';
 import { useL10n } from '@/i18n/useL10n';
 import { useAuth } from '@/stores/auth';
 import { colors } from '@/theme';
@@ -24,6 +24,7 @@ export default function ProLayout() {
   const { t } = useL10n();
   const authStatus = useAuth((s) => s.status);
   const { data: myPro, isLoading } = useMyPro();
+  const unread = useUnreadCount(true);
 
   const onNewRequest = useCallback(() => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -50,6 +51,7 @@ export default function ProLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('proMode.tabRequests'), tabBarIcon: tabIcon(Inbox) }} />
+      <Tabs.Screen name="messages" options={{ title: t('proMode.tabMessages'), tabBarIcon: tabIcon(MessageSquare), tabBarBadge: unread || undefined }} />
       <Tabs.Screen name="earnings" options={{ title: t('proMode.tabEarnings'), tabBarIcon: tabIcon(Wallet) }} />
       <Tabs.Screen name="account" options={{ title: t('proMode.tabAccount'), tabBarIcon: tabIcon(User) }} />
     </Tabs>

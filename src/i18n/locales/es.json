@@ -372,6 +372,37 @@
     "pausedTitle": "En pausa",
     "availableSubV2": "Los clientes cercanos te ven",
     "pausedSub": "No recibirás nuevas solicitudes",
-    "weekdays": "L,M,X,J,V,S,D"
+    "weekdays": "L,M,X,J,V,S,D",
+    "tabMessages": "Mensajes"
+  },
+  "chat": {
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar",
+    "addPhoto": "Enviar una foto",
+    "photo": "Foto",
+    "youPrefix": "Tú: {{text}}",
+    "sending": "Enviando…",
+    "sent": "Enviado",
+    "read": "Leído",
+    "failed": "No enviado · Toca para reintentar",
+    "emptyTitle": "Saluda a {{name}}",
+    "emptyBodyClient": "Indica el piso, el código del portal o cómo entrar, o envía una foto del problema.",
+    "emptyBodyPro": "Confirma tu hora de llegada o haz una pregunta al cliente.",
+    "closed": "Solicitud cancelada: la conversación está cerrada.",
+    "quickClient1": "¿A qué hora más o menos llegas?",
+    "quickClient2": "Estoy en casa, llama al portero.",
+    "quickClient3": "Llámame al llegar, gracias.",
+    "quickPro1": "Recibido, voy de camino.",
+    "quickPro2": "Llego en 10 minutos.",
+    "quickPro3": "Estoy en la puerta.",
+    "mockReply": "¡Recibido, gracias! Te mantengo informado.",
+    "messageMine": "Tu mensaje, {{time}}",
+    "messageFrom": "Mensaje de {{name}}, {{time}}",
+    "unread_one": "{{count}} mensaje sin leer",
+    "unread_other": "{{count}} mensajes sin leer",
+    "writeTo": "Escribir a {{name}}",
+    "emptyProTitle": "Aún no hay conversaciones",
+    "emptyProBody": "Tus clientes podrán escribirte en cuanto te reserven.",
+    "openPhoto": "Abrir la foto"
   }
 }

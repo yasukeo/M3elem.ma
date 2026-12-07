@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, CalendarClock, Check, ChevronLeft, Navigation, Phone, Radio, ShieldCheck, User, Zap } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, Check, ChevronLeft, MessageSquare, Navigation, Phone, Radio, ShieldCheck, User, Zap } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
@@ -14,7 +14,7 @@ import { baseMapProps } from '@/components/map/mapStyle';
 import { HomePin } from '@/components/map/Markers';
 import { Button, HList, Icon, IconButton, showToast, Tag, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
-import { useBooking, useBookingPhotos, useClientContact, useJobAction, useMyPro, usePro } from '@/data/queries';
+import { useBooking, useBookingPhotos, useClientContact, useConversations, useJobAction, useMyPro, usePro } from '@/data/queries';
 import { jobStatus } from '@/features/pro/JobCard';
 import { useShareLocation } from '@/features/pro/useShareLocation';
 import { useL10n } from '@/i18n/useL10n';
@@ -42,6 +42,8 @@ export default function JobDetail() {
   const { data: contact } = useClientContact(booking?.id, ongoing);
   const { data: photoUrls = [] } = useBookingPhotos(booking?.photos ?? []);
   const sharing = useShareLocation(booking?.status === 'en_route');
+  const { data: inbox = [] } = useConversations();
+  const unread = inbox.find((c) => c.bookingId === id)?.unread ?? 0;
 
   const codeRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [code, setCode] = useState('');
@@ -165,6 +167,16 @@ export default function JobDetail() {
                     </Text>
                   ) : null}
                 </View>
+                <IconButton
+                  icon={MessageSquare}
+                  label={l.t('chat.writeTo', { name: contact?.firstName || l.t('proMode.client') })}
+                  variant="nightCard"
+                  size={50}
+                  iconColor="white"
+                  badge={unread > 0}
+                  style={styles.raised}
+                  onPress={() => router.push({ pathname: '/chat/[bookingId]', params: { bookingId: booking.id, mode: 'pro' } })}
+                />
                 {contact?.phone ? (
                   <IconButton icon={Phone} label={l.t('proMode.call')} variant="primary" size={50} onPress={() => void Linking.openURL(`tel:${contact.phone}`)} />
                 ) : null}
@@ -336,6 +348,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { backgroundColor: colors.nightCard, borderRadius: radii.card },
+  raised: { backgroundColor: colors.nightRaised },
   client: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, marginTop: space.sm },
   block: { padding: space.lg + 2, gap: space.sm },
   photos: { marginTop: space.sm },

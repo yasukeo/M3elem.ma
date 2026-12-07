@@ -24,6 +24,8 @@ create table storage.buckets (id text primary key, name text, public boolean, fi
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+grant usage on schema storage to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.objects to authenticated;
 create publication supabase_realtime;
 `;
 
@@ -183,5 +185,42 @@ await check('pro: types the client’s code', `select public.verify_security_cod
 await check('pro: completes with final price', `select public.complete_booking((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'on_site' limit 1), 180)`, (r) => r.length === 1);
 await check('pro: earnings data', `select final_price, (select jobs_done from public.pros_public where id = ${MYPRO}) jobs from public.bookings_view where pro_id = ${MYPRO} and status = 'completed'`, (r) => r[0].final_price === 180 && r[0].jobs === 1);
 await check('pro: no client contact once finished', `select count(*)::int n from public.booking_client_contact((select id from public.bookings_view where pro_id = ${MYPRO} and status = 'completed' limit 1))`, (r) => r[0].n === 0);
+
+
+// ── Chat: client and pro talk about an ongoing job ──
+const BK = `(select id from public.bookings where pro_id = ${MYPRO} and status = 'pending' limit 1)`;
+const BK_CANCELLED = `(select id from public.bookings where pro_id = ${MYPRO} and status = 'cancelled' limit 1)`;
+await exec('as client (chat)', as('authenticated', CLIENT));
+await check('client: new request to chat about', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'Rue Oued Ziz', 33.99529, -6.848845) id`, (r) => typeof r[0].id === 'string');
+await check('client: sends a message', `insert into public.messages (booking_id, sender_id, body) values (${BK}, '${CLIENT}', 'Bonjour, le code de l''immeuble est 1984') returning id`, (r) => r.length === 1);
+await check('client: cannot send as someone else', `insert into public.messages (booking_id, sender_id, body) values (${BK}, '${PRO}', 'x')`, (e) => e instanceof Error);
+await check('client: cannot write on a cancelled job', `insert into public.messages (booking_id, sender_id, body) values (${BK_CANCELLED}, '${CLIENT}', 'x')`, (e) => e instanceof Error);
+await check('client: empty message refused', `insert into public.messages (booking_id, sender_id) values (${BK}, '${CLIENT}')`, (e) => e instanceof Error);
+await check('client: inbox lists the job', `select as_pro, last_from_me, unread from public.my_conversations() where booking_id = ${BK}`, (r) => r.length === 1 && r[0].as_pro === false && r[0].last_from_me === true && r[0].unread === 0);
+
+await exec('as other (chat)', as('authenticated', OTHER));
+await check('other: cannot read the chat', `select count(*)::int n from public.messages`, (r) => r[0].n === 0);
+await check('other: cannot post in it', `insert into public.messages (booking_id, sender_id, body) values (${BK}, '${OTHER}', 'x')`, (e) => e instanceof Error);
+await check('other: cannot mark it read', `select public.mark_messages_read(${BK})`, (e) => e instanceof Error);
+await check('other: chat photo upload refused', `insert into storage.objects (bucket_id, name) values ('chat-photos', (${BK})::text || '/a.jpg')`, (e) => e instanceof Error);
+await check('other: empty inbox', `select count(*)::int n from public.my_conversations()`, (r) => r[0].n === 0);
+
+await exec('as pro (chat)', as('authenticated', PRO));
+await check('pro: inbox shows 1 unread with client name', `select as_pro, unread, client_first_name from public.my_conversations() where booking_id = ${BK}`, (r) => r.length === 1 && r[0].as_pro === true && r[0].unread === 1);
+await check('pro: marks it read', `select public.mark_messages_read(${BK}) n`, (r) => r[0].n === 1);
+await check('pro: nothing left unread', `select unread from public.my_conversations() where booking_id = ${BK}`, (r) => r[0].unread === 0);
+await check('pro: cannot edit messages directly', `update public.messages set body = 'x'`, (e) => e instanceof Error);
+await check('pro: uploads a chat photo', `insert into storage.objects (bucket_id, name) values ('chat-photos', (${BK})::text || '/p.jpg') returning name`, (r) => r.length === 1);
+await check('pro: chat photo readable by the pro', `select count(*)::int n from storage.objects where bucket_id = 'chat-photos'`, (r) => r[0].n === 1);
+await check('pro: photo message', `insert into public.messages (booking_id, sender_id, image_path) values (${BK}, '${PRO}', (${BK})::text || '/p.jpg') returning id`, (r) => r.length === 1);
+await check('pro: photo path outside the job refused', `insert into public.messages (booking_id, sender_id, image_path) values (${BK}, '${PRO}', 'elsewhere/p.jpg')`, (e) => e instanceof Error);
+
+await exec('as client (read)', as('authenticated', CLIENT));
+await check('client: sees the photo reply, unread', `select last_has_image, last_from_me, unread from public.my_conversations() where booking_id = ${BK}`, (r) => r[0].last_has_image === true && r[0].last_from_me === false && r[0].unread === 1);
+await check('client: chat photo readable by the client', `select count(*)::int n from storage.objects where bucket_id = 'chat-photos'`, (r) => r[0].n === 1);
+await exec('as other (photo)', as('authenticated', OTHER));
+await check('other: chat photo hidden', `select count(*)::int n from storage.objects where bucket_id = 'chat-photos'`, (r) => r[0].n === 0);
+await exec('as client (read 2)', as('authenticated', CLIENT));
+await check('client: own message shows as read', `select read_at is not null r from public.messages where sender_id = '${CLIENT}'`, (r) => r.length === 1 && r[0].r === true);
 
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
