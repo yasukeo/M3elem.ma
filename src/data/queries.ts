@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 
-import { repo } from './repository';
-import type { CategoryType, ProFilters } from './types';
+import { repo } from './repo';
+import type { CategoryType, NewBooking, ProFilters } from './types';
 
 export const qk = {
   categories: (type?: CategoryType) => ['categories', type ?? 'all'] as const,
@@ -11,8 +12,8 @@ export const qk = {
   nearby: (filters: ProFilters, lat: number, lng: number) => ['pros', 'nearby', filters, lat, lng] as const,
   pro: (id: string) => ['pros', 'detail', id] as const,
   reviews: (proId: string) => ['reviews', proId] as const,
-  bookings: ['bookings'] as const,
-  booking: (id: string) => ['bookings', id] as const,
+  bookings: (userId: string | null) => ['bookings', 'list', userId] as const,
+  booking: (id: string) => ['bookings', 'detail', id] as const,
 };
 
 export function useCategories(type?: CategoryType) {
@@ -46,7 +47,13 @@ export function useProReviews(proId: string | undefined) {
 }
 
 export function useBookings() {
-  return useQuery({ queryKey: qk.bookings, queryFn: () => repo.listBookings() });
+  const userId = useAuth((s) => s.userId);
+  return useQuery({
+    queryKey: qk.bookings(userId),
+    queryFn: () => repo.listBookings(),
+    // With Supabase, bookings belong to the signed-in user.
+    enabled: !repo.live || !!userId,
+  });
 }
 
 export function useBooking(id: string | undefined) {
@@ -55,12 +62,11 @@ export function useBooking(id: string | undefined) {
 
 export function useCreateBooking() {
   const qc = useQueryClient();
-  const { coords } = useUserLocation();
   return useMutation({
-    mutationFn: (input: { proId: string; serviceId: string }) => repo.createBooking({ ...input, destination: coords }),
+    mutationFn: (input: NewBooking) => repo.createBooking(input),
     onSuccess: (booking) => {
       qc.setQueryData(qk.booking(booking.id), booking);
-      void qc.invalidateQueries({ queryKey: qk.bookings });
+      void qc.invalidateQueries({ queryKey: ['bookings', 'list'] });
     },
   });
 }
@@ -72,3 +78,6 @@ export function useCancelBooking() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['bookings'] }),
   });
 }
+
+export const isLiveBackend = repo.live;
+export { repo };

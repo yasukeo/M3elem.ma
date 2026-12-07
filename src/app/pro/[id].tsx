@@ -7,9 +7,9 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StarPattern } from '@/components/brand/StarPattern';
 import { VerifiedBadge } from '@/components/ProCard';
 import { ReviewCard } from '@/components/ReviewCard';
-import { Avatar, Button, Card, Divider, EmptyState, Icon, IconButton, SectionHeader, showToast, Tag, Text } from '@/components/ui';
+import { Avatar, Button, Card, Divider, EmptyState, Icon, IconButton, PressableScale, SectionHeader, showToast, Tag, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
-import { useCreateBooking, usePro, useProReviews } from '@/data/queries';
+import { usePro, useProReviews } from '@/data/queries';
 import type { SpokenLanguage } from '@/data/types';
 import { LANGUAGE_META } from '@/i18n/languages';
 import { useL10n } from '@/i18n/useL10n';
@@ -27,7 +27,6 @@ export default function ProProfile() {
   const { data: pro, isLoading } = usePro(id);
   const { data: reviews = [] } = useProReviews(id);
   const favorite = useSettings((s) => (id ? s.favorites.includes(id) : false));
-  const book = useCreateBooking();
 
   if (isLoading) {
     return (
@@ -54,13 +53,8 @@ export default function ProProfile() {
       message: l.t('pro.shareMessage', { name, trade, area: l.areaLabel(pro.areaKey), app: appConfig.name, url: `${appConfig.support.shareUrl}/pro/${pro.id}` }),
     });
 
-  const onBook = async () => {
-    const firstService = pro.services[0];
-    if (!firstService) return;
-    // Phase 1: jump straight to live tracking. Phase 2 inserts the booking flow here.
-    const booking = await book.mutateAsync({ proId: pro.id, serviceId: firstService.id });
-    router.push({ pathname: '/tracking/[id]', params: { id: booking.id } });
-  };
+  const onBook = (serviceId?: string) =>
+    router.push({ pathname: '/book/[proId]', params: { proId: pro.id, ...(serviceId ? { serviceId } : {}) } });
 
   return (
     <View style={styles.root}>
@@ -157,7 +151,12 @@ export default function ProProfile() {
               {pro.services.map((s, i) => (
                 <View key={s.id}>
                   {i > 0 ? <Divider /> : null}
-                  <View style={styles.service}>
+                  <PressableScale
+                    style={styles.service}
+                    scaleTo={0.985}
+                    onPress={() => onBook(s.id)}
+                    accessibilityLabel={`${l.t('pro.book')}: ${l.tr(s.name)}, ${l.t('common.fromLower')} ${l.price(s.priceFrom)}`}
+                  >
                     <View style={styles.flex}>
                       <Text variant="bodyStrong" weight={700}>
                         {l.tr(s.name)}
@@ -169,7 +168,7 @@ export default function ProProfile() {
                     <Text variant="bodyStrong" weight={800}>
                       {l.t('common.fromLower')} {l.price(s.priceFrom)}
                     </Text>
-                  </View>
+                  </PressableScale>
                 </View>
               ))}
             </Card>
@@ -218,7 +217,7 @@ export default function ProProfile() {
           </Text>
         </View>
         <IconButton icon={MessageSquare} label={l.t('pro.sendMessage')} variant="outline" shape="rounded" size={56} onPress={() => showToast(l.t('common.comingSoon'))} />
-        <Button label={l.t('pro.book')} iconEnd={ArrowRight} onPress={() => void onBook()} loading={book.isPending} style={styles.bookBtn} />
+        <Button label={l.t('pro.book')} iconEnd={ArrowRight} onPress={() => onBook()} style={styles.bookBtn} />
       </View>
     </View>
   );

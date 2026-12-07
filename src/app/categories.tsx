@@ -8,7 +8,7 @@ import { CategoryTile } from '@/components/CategoryTile';
 import { IconButton, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
 import { pros } from '@/data/mock/pros';
-import { useCategories } from '@/data/queries';
+import { isLiveBackend, useCategories } from '@/data/queries';
 import type { Category } from '@/data/types';
 import { useL10n } from '@/i18n/useL10n';
 import { colors, screenPadding, space } from '@/theme';
@@ -56,7 +56,7 @@ export default function Categories() {
                 return (
                   <View key={c.slug} style={{ width: tileWidth }}>
                     <CategoryTile width={tileWidth} label={l.tr(c.name)} icon={c.icon} onPress={() => open(c)} />
-                    {c.type === 'service' ? (
+                    {c.type === 'service' && !isLiveBackend ? (
                       <Text variant="caption" color="muted" weight={500} align="center">
                         {l.t('categories.prosCount', { count })}
                       </Text>

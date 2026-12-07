@@ -114,14 +114,36 @@ export type Booking = {
   proId: string;
   serviceId: string;
   status: BookingStatus;
-  address: I18nText;
+  problem: string | null;
+  /** Local URIs (mock) or storage paths (Supabase). */
+  photos: string[];
+  addressText: string;
+  addressDetails: string | null;
   destination: LatLng;
-  /** Route the pro follows (from OSRM in phase 2). */
-  route: LatLng[];
-  etaMinutes: number;
-  securityCode: string;
+  /** ISO date, or null for "as soon as possible". */
+  scheduledAt: string | null;
+  priceEstimate: number | null;
+  travelFee: number;
+  /** Initial estimate; live ETA comes from the route during tracking. */
+  etaMinutes: number | null;
+  /** Null when the code isn't readable (e.g. not the booking's client). */
+  securityCode: string | null;
   createdAt: string;
 };
+
+export type NewBooking = {
+  proId: string;
+  serviceId: string;
+  problem: string;
+  photoUris: string[];
+  addressText: string;
+  addressDetails: string;
+  destination: LatLng;
+  scheduledAt: string | null;
+};
+
+/** Where a pro is right now (Supabase Realtime in phase 2, simulated with mocks). */
+export type LiveLocation = LatLng & { heading: number | null; updatedAt: string };
 
 export type ProSort = 'distance' | 'rating' | 'price';
 

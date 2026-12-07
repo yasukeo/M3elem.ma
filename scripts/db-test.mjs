@@ -88,11 +88,13 @@ await check('client: reads security code', `select public.my_booking_code(id) co
 await check('client: photo outside own folder refused', `select public.create_booking(${KARIM}, md5('karim-benali:fuite')::uuid, 'x', 33.99, -6.85, null, null, array['${OTHER}/a.jpg'])`, (e) => e instanceof Error);
 await check('client: cannot insert booking directly', `insert into public.bookings (client_id, pro_id, address_text, location) values ('${CLIENT}', ${KARIM}, 'x', extensions.st_makepoint(0,0)::extensions.geography)`, (e) => e instanceof Error);
 await check('client: cannot change status directly', `update public.bookings set status = 'completed'`, (e) => e instanceof Error);
+await check('client: bookings_view gives lat/lng', `select lat, lng from public.bookings_view`, (r) => r.length === 1 && Math.abs(r[0].lat - 33.99529) < 1e-6);
 await check('client: pro phone via contact RPC', `select public.booking_pro_contact(id) phone from public.bookings`, (r) => r[0].phone === '+212661234501');
 
 // Another client sees nothing
 await exec('as other client', as('authenticated', OTHER));
 await check('other: no bookings visible', `select count(*)::int n from public.bookings`, (r) => r[0].n === 0);
+await check('other: bookings_view empty', `select count(*)::int n from public.bookings_view`, (r) => r[0].n === 0);
 await check('other: no codes visible', `select count(*)::int n from public.booking_secrets`, (r) => r[0].n === 0);
 await check('other: code RPC returns null', `select public.my_booking_code((select id from public.bookings limit 1)) code`, (r) => r[0].code === null);
 

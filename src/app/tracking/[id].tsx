@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, MapPinOff, MessageSquare, Phone, Share as ShareIcon, ShieldCheck, Star, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,15 +13,11 @@ import { PlateBadge } from '@/components/PlateBadge';
 import { StepProgress } from '@/components/StepProgress';
 import { Avatar, Button, EmptyState, Icon, IconButton, PressableScale, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
-import { useBooking, useCancelBooking, usePro } from '@/data/queries';
+import { repo, useBooking, useCancelBooking, usePro } from '@/data/queries';
+import { stepFor, useTrackingFeed } from '@/features/tracking/useTrackingFeed';
 import { useL10n } from '@/i18n/useL10n';
-import { formatClock, initials } from '@/lib/format';
-import { cumulativeLengths, pointAlong } from '@/lib/geo';
+import { formatClock, formatDay, initials } from '@/lib/format';
 import { colors, radii, screenPadding, shadows, space, type ColorToken } from '@/theme';
-
-/** Demo: the 12-minute trip plays out in ~75 s so you can watch it end to end. */
-const DEMO_SECONDS = 75;
-const TICK_MS = 500;
 
 function ActionTile({ icon, label, onPress, tone }: { icon: LucideIcon; label: string; onPress: () => void; tone: 'primary' | 'neutral' }) {
   const fg: ColorToken = tone === 'primary' ? 'primary' : 'ink';
@@ -40,54 +36,55 @@ export default function Tracking() {
   const l = useL10n();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapView>(null);
+  const fitted = useRef(false);
   const { data: booking, isLoading } = useBooking(id);
   const { data: pro } = usePro(booking?.proId);
   const cancel = useCancelBooking();
-  const [progress, setProgress] = useState(0);
+  const feed = useTrackingFeed(booking, pro);
 
-  const route = booking?.route ?? [];
-  const cumulative = useMemo(() => cumulativeLengths(route), [route]);
-  const arrival = useMemo(
-    () => (booking ? new Date(new Date(booking.createdAt).getTime() + booking.etaMinutes * 60_000) : new Date()),
-    [booking],
-  );
-
-  // Simulated drive (phase 2: Supabase Realtime on pro_live_locations).
+  const status = feed?.status;
   useEffect(() => {
-    if (!booking || booking.status !== 'en_route') return;
-    const step = TICK_MS / (DEMO_SECONDS * 1000);
-    const timer = setInterval(() => setProgress((p) => Math.min(1, p + step)), TICK_MS);
-    return () => clearInterval(timer);
-  }, [booking]);
+    if (status === 'on_site') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [status]);
 
-  const arrived = progress >= 1;
+  // Frame the trip once we know both ends (and again when the first route arrives).
+  const routeReady = (feed?.route.length ?? 0) > 1;
+  const fit = () => {
+    if (!booking || !feed) return;
+    const points = routeReady ? feed.route : [booking.destination, ...(feed.position ? [feed.position] : [])];
+    if (points.length < 2) {
+      mapRef.current?.animateToRegion({ ...booking.destination, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 0);
+      return;
+    }
+    mapRef.current?.fitToCoordinates(points, { edgePadding: { top: insets.top + 140, bottom: 440, left: 60, right: 60 }, animated: fitted.current });
+    fitted.current = true;
+  };
   useEffect(() => {
-    if (arrived) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [arrived]);
+    if (routeReady) fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeReady]);
 
-  if (isLoading) return <View style={styles.root} />;
-  if (!booking || !pro || route.length < 2) {
+  if (isLoading || (booking && !pro)) return <View style={styles.root} />;
+  if (!booking || !pro || !feed) {
     return (
       <SafeAreaView style={[styles.root, styles.center]}>
-        <EmptyState icon={MapPinOff} title={l.t('bookings.emptyTitle')} body={l.t('bookings.emptyBody')} actionLabel={l.t('bookings.findPro')} onAction={() => router.replace('/(tabs)')} />
+        <EmptyState
+          icon={MapPinOff}
+          title={l.t('bookings.emptyTitle')}
+          body={l.t('bookings.emptyBody')}
+          actionLabel={l.t('bookings.findPro')}
+          onAction={() => router.replace('/(tabs)')}
+        />
       </SafeAreaView>
     );
   }
 
-  const { point, index } = pointAlong(route, cumulative, progress);
-  const remaining = [point, ...route.slice(index)];
-  const destination = route[route.length - 1] ?? booking.destination;
-  const eta = Math.max(1, Math.ceil(booking.etaMinutes * (1 - progress)));
   const service = pro.services.find((s) => s.id === booking.serviceId);
   const shortName = l.proShortName(pro);
   const name = l.proName(pro);
-  const step = arrived ? 2 : 1;
-
-  const fitRoute = () =>
-    mapRef.current?.fitToCoordinates(route, {
-      edgePadding: { top: insets.top + 140, bottom: 420, left: 60, right: 60 },
-      animated: false,
-    });
+  const ongoing = feed.status === 'pending' || feed.status === 'confirmed' || feed.status === 'en_route' || feed.status === 'on_site';
+  const scheduled = booking.scheduledAt ? new Date(booking.scheduledAt) : null;
+  const waitingForPro = feed.status === 'confirmed' || feed.status === 'pending';
 
   const onCancel = () =>
     Alert.alert(l.t('tracking.cancelTitle'), l.t('tracking.cancelBody', { name: shortName }), [
@@ -102,47 +99,78 @@ export default function Tracking() {
       },
     ]);
 
+  const onCall = async () => {
+    const phone = await repo.getProContact(booking.id).catch(() => null);
+    if (phone) void Linking.openURL(`tel:${phone}`);
+    else showToast(l.t('common.errorBody'));
+  };
+
   const onShare = () =>
     void Share.share({
-      message: l.t('tracking.shareMessage', { app: appConfig.name, name, service: l.tr(service?.name), time: formatClock(arrival) }),
+      message: l.t('tracking.shareMessage', {
+        app: appConfig.name,
+        name,
+        service: l.tr(service?.name),
+        time: feed.arrival ? formatClock(feed.arrival) : scheduled ? formatClock(scheduled) : '',
+      }),
     });
+
+  // ── Top card copy per status ──
+  let topSmall = '';
+  let topBig: React.ReactNode = null;
+  if (feed.status === 'en_route') {
+    topSmall = feed.locating ? l.t('tracking.locating') : l.t('tracking.onTheWay', { name: shortName });
+    topBig = (
+      <Text variant="h1" numberOfLines={1}>
+        {l.t('tracking.arrivingIn')}{' '}
+        <Text variant="h1" color="primary">
+          {l.t('tracking.minutes', { count: feed.etaMinutes ?? 0 })}
+        </Text>
+      </Text>
+    );
+  } else if (feed.status === 'on_site') {
+    topSmall = l.t('tracking.arrivedSub');
+    topBig = <Text variant="h1">{l.t('tracking.arrivedTitle', { name: shortName })}</Text>;
+  } else if (waitingForPro) {
+    topSmall = scheduled ? l.t('tracking.scheduledTitle') : l.t('tracking.waitingPro');
+    topBig = (
+      <Text variant="h2" numberOfLines={1}>
+        {scheduled ? l.t('tracking.scheduledFor', { day: formatDay(scheduled, l.lang), time: formatClock(scheduled) }) : l.t('tracking.locating')}
+      </Text>
+    );
+  } else {
+    topSmall = l.tr(service?.name);
+    topBig = <Text variant="h1">{l.t(feed.status === 'completed' ? 'tracking.doneTitle' : 'tracking.cancelledTitle')}</Text>;
+  }
 
   return (
     <View style={styles.root}>
-      <MapView ref={mapRef} style={StyleSheet.absoluteFill} {...baseMapProps} onMapReady={fitRoute} scrollEnabled zoomEnabled>
-        {!arrived ? <Polyline coordinates={remaining} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" /> : null}
-        <Marker coordinate={destination} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={1}>
+      <MapView ref={mapRef} style={StyleSheet.absoluteFill} {...baseMapProps} onMapReady={fit}>
+        {feed.route.length > 1 ? (
+          <Polyline coordinates={feed.route} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" />
+        ) : null}
+        <Marker coordinate={booking.destination} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={1}>
           <HomePin />
         </Marker>
-        <Marker coordinate={point} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={2}>
-          <MovingPro initials={initials(pro.firstName, pro.lastName)} seed={pro.id} />
-        </Marker>
+        {feed.position && ongoing ? (
+          <Marker coordinate={feed.position} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={2}>
+            <MovingPro initials={initials(pro.firstName, pro.lastName)} seed={pro.id} />
+          </Marker>
+        ) : null}
       </MapView>
 
-      {/* ETA card */}
       <View style={[styles.top, { top: insets.top + space.sm }]}>
         <IconButton icon={ChevronLeft} label={l.t('common.back')} directional shape="rounded" size={60} onPress={() => router.back()} />
         <View style={styles.eta} accessibilityLiveRegion="polite">
           <View style={styles.flex}>
             <Text variant="small" color="muted" numberOfLines={1}>
-              {arrived ? l.t('tracking.arrivedSub') : l.t('tracking.onTheWay', { name: shortName })}
+              {topSmall}
             </Text>
-            {arrived ? (
-              <Text variant="h1" numberOfLines={1}>
-                {l.t('tracking.arrivedTitle', { name: shortName })}
-              </Text>
-            ) : (
-              <Text variant="h1" numberOfLines={1}>
-                {l.t('tracking.arrivingIn')}{' '}
-                <Text variant="h1" color="primary">
-                  {l.t('tracking.minutes', { count: eta })}
-                </Text>
-              </Text>
-            )}
+            {topBig}
           </View>
-          {!arrived ? (
+          {feed.status === 'en_route' && feed.arrival ? (
             <Text variant="smallStrong" color="muted" ltr>
-              ~{formatClock(arrival)}
+              ~{formatClock(feed.arrival)}
             </Text>
           ) : null}
         </View>
@@ -150,10 +178,12 @@ export default function Tracking() {
 
       <BottomSheet index={0} snapPoints={['50%', '82%']}>
         <BottomSheetScrollView contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
-          <StepProgress
-            current={step}
-            steps={[l.t('tracking.stepConfirmed'), l.t('tracking.stepEnRoute'), l.t('tracking.stepOnSite'), l.t('tracking.stepDone')]}
-          />
+          {feed.status !== 'cancelled' ? (
+            <StepProgress
+              current={stepFor(feed.status)}
+              steps={[l.t('tracking.stepConfirmed'), l.t('tracking.stepEnRoute'), l.t('tracking.stepOnSite'), l.t('tracking.stepDone')]}
+            />
+          ) : null}
 
           <View style={styles.proRow}>
             <Avatar initials={initials(pro.firstName, pro.lastName)} seed={pro.id} size={64} radius={18} />
@@ -168,38 +198,52 @@ export default function Tracking() {
                 </Text>
               </View>
             </View>
-            <View style={styles.vehicle}>
-              <Text variant="label" color="muted" weight={500} numberOfLines={1}>
-                {pro.vehicle.model} {l.tr(pro.vehicle.color)}
-              </Text>
-              <PlateBadge plate={pro.vehicle.plate} />
-            </View>
+            {pro.vehicle.model ? (
+              <View style={styles.vehicle}>
+                <Text variant="label" color="muted" weight={500} numberOfLines={1}>
+                  {pro.vehicle.model} {l.tr(pro.vehicle.color)}
+                </Text>
+                {pro.vehicle.plate.number ? <PlateBadge plate={pro.vehicle.plate} /> : null}
+              </View>
+            ) : null}
           </View>
 
-          <View style={styles.actions}>
-            <ActionTile icon={Phone} label={l.t('tracking.call')} tone="primary" onPress={() => void Linking.openURL(`tel:${pro.phone}`)} />
-            <ActionTile icon={MessageSquare} label={l.t('tracking.message')} tone="neutral" onPress={() => showToast(l.t('common.comingSoon'))} />
-            <ActionTile icon={ShareIcon} label={l.t('tracking.share')} tone="neutral" onPress={onShare} />
-          </View>
+          {ongoing ? (
+            <>
+              <View style={styles.actions}>
+                <ActionTile icon={Phone} label={l.t('tracking.call')} tone="primary" onPress={() => void onCall()} />
+                <ActionTile icon={MessageSquare} label={l.t('tracking.message')} tone="neutral" onPress={() => showToast(l.t('common.comingSoon'))} />
+                <ActionTile icon={ShareIcon} label={l.t('tracking.share')} tone="neutral" onPress={onShare} />
+              </View>
 
-          <View style={styles.code} accessible accessibilityLabel={`${l.t('tracking.securityCode')}: ${booking.securityCode.split('').join(' ')}`}>
-            <View style={styles.codeIcon}>
-              <Icon icon={ShieldCheck} size={22} color="success" />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="bodyStrong" weight={700}>
-                {l.t('tracking.securityCode')}
-              </Text>
-              <Text variant="label" color="muted" weight={500}>
-                {l.t('tracking.securityHint')}
-              </Text>
-            </View>
-            <Text variant="code" ltr>
-              {booking.securityCode}
-            </Text>
-          </View>
+              {booking.securityCode ? (
+                <View
+                  style={styles.code}
+                  accessible
+                  accessibilityLabel={`${l.t('tracking.securityCode')}: ${booking.securityCode.split('').join(' ')}`}
+                >
+                  <View style={styles.codeIcon}>
+                    <Icon icon={ShieldCheck} size={22} color="success" />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text variant="bodyStrong" weight={700}>
+                      {l.t('tracking.securityCode')}
+                    </Text>
+                    <Text variant="label" color="muted" weight={500}>
+                      {l.t('tracking.securityHint')}
+                    </Text>
+                  </View>
+                  <Text variant="code" ltr>
+                    {booking.securityCode}
+                  </Text>
+                </View>
+              ) : null}
 
-          <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
+              {feed.status !== 'on_site' ? (
+                <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
+              ) : null}
+            </>
+          ) : null}
         </BottomSheetScrollView>
       </BottomSheet>
     </View>

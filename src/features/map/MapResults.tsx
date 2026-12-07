@@ -20,15 +20,15 @@ import { colors, radii, screenPadding, shadows, space } from '@/theme';
 type Toggles = { available: boolean; topRated: boolean; verified: boolean; price: boolean };
 
 /** Android renders custom marker views once; let them re-snapshot briefly after a change. */
-function useTracksViewChanges(dep: unknown): boolean {
-  const [tracks, setTracks] = useState(true);
+function useTracksViewChanges(dep: string): boolean {
+  // Tracking is on until the timer marks this dep as settled.
+  const [settled, setSettled] = useState<string | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    setTracks(true);
-    const id = setTimeout(() => setTracks(false), 600);
+    const id = setTimeout(() => setSettled(dep), 600);
     return () => clearTimeout(id);
   }, [dep]);
-  return Platform.OS === 'android' ? tracks : false;
+  return Platform.OS === 'android' && settled !== dep;
 }
 
 export function MapResults({

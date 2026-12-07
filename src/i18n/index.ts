@@ -25,6 +25,8 @@ export function detectDeviceLanguage(): Language {
 
 export function initI18n(language: Language): typeof i18n {
   if (!i18n.isInitialized) {
+    // i18next's documented setup uses the default instance.
+    // eslint-disable-next-line import/no-named-as-default-member
     void i18n.use(initReactI18next).init({
       resources,
       lng: language,
@@ -34,6 +36,7 @@ export function initI18n(language: Language): typeof i18n {
       initAsync: false,
     });
   } else if (i18n.language !== language) {
+    // eslint-disable-next-line import/no-named-as-default-member
     void i18n.changeLanguage(language);
   }
   return i18n;

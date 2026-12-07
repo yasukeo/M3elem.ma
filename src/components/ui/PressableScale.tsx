@@ -24,11 +24,11 @@ export function PressableScale({ style, children, scaleTo = 0.97, haptic, onPres
       hitSlop={4}
       {...rest}
       onPressIn={(e) => {
-        scale.value = withTiming(scaleTo, { duration: 90 });
+        scale.set(withTiming(scaleTo, { duration: 90 }));
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.value = withSpring(1, { damping: 14, stiffness: 260 });
+        scale.set(withSpring(1, { damping: 14, stiffness: 260 }));
         onPressOut?.(e);
       }}
       onPress={(e) => {

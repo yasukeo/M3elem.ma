@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Briefcase, ChevronRight, CircleHelp, MapPin, RotateCcw, User, type LucideIcon } from 'lucide-react-native';
+import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, RotateCcw, User, type LucideIcon } from 'lucide-react-native';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,8 @@ import { appConfig } from '@/config/app';
 import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
 import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
 import { useL10n } from '@/i18n/useL10n';
+import { formatPhone } from '@/lib/phone';
+import { signOut, useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 import { saveSettings } from '@/stores/settings';
 import { colors, radii, screenPadding, space } from '@/theme';
@@ -36,6 +38,7 @@ export default function Profile() {
   const l = useL10n();
   const current = useLanguage();
   const areaKey = useUserLocation((s) => s.areaKey);
+  const auth = useAuth();
 
   const pick = async (lang: Language) => {
     if (lang === current) return;
@@ -55,15 +58,27 @@ export default function Profile() {
             <Icon icon={User} size={28} color="primary" />
           </View>
           <View style={styles.flex}>
-            <Text variant="h3" weight={800}>
-              {l.t('profile.guest')}
-            </Text>
-            <Text variant="small" color="muted">
-              {l.t('profile.guestSub')}
-            </Text>
+            {auth.status === 'signedIn' && auth.phone ? (
+              <Text variant="small" color="muted">
+                {l.t('auth.signedInAs', { phone: formatPhone(auth.phone) })}
+              </Text>
+            ) : (
+              <>
+                <Text variant="h3" weight={800}>
+                  {l.t('profile.guest')}
+                </Text>
+                <Text variant="small" color="muted">
+                  {l.t('profile.guestSub')}
+                </Text>
+              </>
+            )}
           </View>
         </Card>
-        <Button label={l.t('profile.signIn')} variant="dark" size="md" onPress={() => showToast(l.t('common.comingSoon'))} />
+        {auth.status === 'signedIn' ? (
+          <Button label={l.t('auth.signOut')} variant="outline" size="md" iconStart={LogOut} onPress={() => void signOut()} />
+        ) : (
+          <Button label={l.t('profile.signIn')} variant="dark" size="md" onPress={() => router.push('/auth/phone')} />
+        )}
 
         <View>
           <Text variant="label" color="muted" style={styles.sectionLabel}>

@@ -99,6 +99,11 @@ export default function Welcome() {
     router.replace('/(tabs)');
   };
 
+  const signIn = async () => {
+    await saveSettings({ language: current });
+    router.push('/auth/phone');
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} bounces={false}>
@@ -169,7 +174,7 @@ export default function Welcome() {
             <Text variant="small" color="muted">
               {l.t('welcome.haveAccount')}
             </Text>
-            <Text variant="smallStrong" weight={700} color="primary" onPress={() => void start()} accessibilityRole="link" suppressHighlighting>
+            <Text variant="smallStrong" weight={700} color="primary" onPress={() => void signIn()} accessibilityRole="link" suppressHighlighting>
               {l.t('welcome.signIn')}
             </Text>
           </View>

@@ -4,8 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar, EmptyState, Icon, PressableScale, Tag, Text } from '@/components/ui';
-import { pros } from '@/data/mock/pros';
-import { useBookings } from '@/data/queries';
+import { useBookings, usePro } from '@/data/queries';
 import type { Booking } from '@/data/types';
 import { useL10n } from '@/i18n/useL10n';
 import { initials } from '@/lib/format';
@@ -13,11 +12,21 @@ import { colors, radii, screenPadding, space } from '@/theme';
 
 function BookingRow({ booking }: { booking: Booking }) {
   const l = useL10n();
-  const pro = pros.find((p) => p.id === booking.proId);
-  if (!pro) return null;
+  const { data: pro } = usePro(booking.proId);
+  if (!pro) return <View style={[styles.row, styles.placeholder]} />;
   const service = pro.services.find((s) => s.id === booking.serviceId);
-  const active = booking.status === 'en_route';
-  const statusLabel = l.t(active ? 'bookings.statusEnRoute' : booking.status === 'cancelled' ? 'bookings.statusCancelled' : 'bookings.statusDone');
+  const active = booking.status === 'en_route' || booking.status === 'confirmed' || booking.status === 'on_site';
+  const statusLabel = l.t(
+    booking.status === 'en_route' || booking.status === 'on_site'
+      ? 'bookings.statusEnRoute'
+      : booking.status === 'confirmed'
+        ? 'bookings.statusScheduled'
+        : booking.status === 'pending'
+          ? 'bookings.statusPending'
+          : booking.status === 'cancelled'
+            ? 'bookings.statusCancelled'
+            : 'bookings.statusDone',
+  );
 
   return (
     <PressableScale
@@ -44,8 +53,9 @@ function BookingRow({ booking }: { booking: Booking }) {
 export default function Bookings() {
   const l = useL10n();
   const { data: bookings = [] } = useBookings();
-  const active = bookings.filter((b) => b.status === 'en_route');
-  const history = bookings.filter((b) => b.status !== 'en_route');
+  const isOngoing = (s: string) => s === 'pending' || s === 'confirmed' || s === 'en_route' || s === 'on_site';
+  const active = bookings.filter((b) => isOngoing(b.status));
+  const history = bookings.filter((b) => !isOngoing(b.status));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -101,4 +111,5 @@ const styles = StyleSheet.create({
   },
   rowActive: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
   tag: { marginTop: space.xs },
+  placeholder: { height: 92 },
 });

@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '@/components/ui';
 import { detectDeviceLanguage, initI18n } from '@/i18n';
 import { syncNativeDirection, useIsRTL } from '@/i18n/direction';
+import { initAuth } from '@/stores/auth';
 import { hydrateSettings, useSettings } from '@/stores/settings';
 import { colors, fontAssets } from '@/theme';
 
@@ -27,7 +28,7 @@ export default function RootLayout() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await hydrateSettings();
+      await Promise.all([hydrateSettings(), initAuth()]);
       const language = useSettings.getState().language ?? detectDeviceLanguage();
       initI18n(language);
       const reloading = await syncNativeDirection(language);
@@ -74,6 +75,9 @@ function App() {
                 <Stack.Screen name="categories" />
                 <Stack.Screen name="pro/[id]" />
                 <Stack.Screen name="tracking/[id]" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="book/[proId]" options={{ gestureEnabled: false }} />
+                <Stack.Screen name="auth/phone" options={{ animation: 'slide_from_bottom' }} />
+                <Stack.Screen name="auth/otp" />
               </Stack>
             </LocaleProvider>
             <ToastHost />

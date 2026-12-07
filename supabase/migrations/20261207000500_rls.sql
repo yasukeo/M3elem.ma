@@ -77,6 +77,7 @@ create policy "profiles: update own" on public.profiles for update to authentica
 -- ── Bookings: visible to their client and to the pro; writes go through RPCs ─
 revoke insert, update, delete on public.bookings from anon, authenticated;
 create policy "bookings: client reads own" on public.bookings for select to authenticated using (client_id = auth.uid());
+grant select on public.bookings_view to authenticated;
 create policy "bookings: pro reads assigned" on public.bookings for select to authenticated using (public.owns_pro(pro_id));
 
 -- Security codes: the client only (pros verify through verify_security_code()).

@@ -14,6 +14,18 @@ select
   (select min(s.price_from) from public.pro_services s where s.pro_id = p.id and s.active) as price_from
 from public.pros p;
 
+-- ── Bookings with plain lat/lng (RLS of bookings applies: security_invoker) ──
+create or replace view public.bookings_view
+with (security_invoker = true)
+as
+select
+  b.id, b.client_id, b.pro_id, b.service_id, b.status, b.problem_description, b.photo_paths,
+  b.address_text, b.address_details,
+  extensions.st_y(b.location::extensions.geometry) as lat,
+  extensions.st_x(b.location::extensions.geometry) as lng,
+  b.scheduled_at, b.price_estimate, b.travel_fee, b.eta_minutes, b.created_at, b.updated_at
+from public.bookings b;
+
 -- ── nearby_pros: the search behind Home, the map and results ────────────────
 -- Output columns are latitude/longitude because lat/lng are the input parameter names.
 create or replace function public.nearby_pros(
