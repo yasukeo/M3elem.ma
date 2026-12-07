@@ -60,6 +60,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'Votre position sert à trouver les professionnels les plus proches de vous.',
       },
     ],
+    'expo-sqlite',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Ajoutez des photos du problème pour aider le pro à préparer son intervention.',
+        cameraPermission: 'Prenez une photo du problème pour aider le pro à préparer son intervention.',
+      },
+    ],
   ],
   experiments: { typedRoutes: true },
 });
