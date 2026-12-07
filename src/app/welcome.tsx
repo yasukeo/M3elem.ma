@@ -1,90 +1,26 @@
+import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { ArrowRight, Droplet, TriangleRight, Wrench, Star, type LucideIcon } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ArrowRight } from 'lucide-react-native';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, SlideInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KhatamOutline, StarPattern } from '@/components/brand/StarPattern';
 import { Logo } from '@/components/brand/Logo';
-import { LanguageOption } from '@/components/LanguageOption';
-import { Button, Icon, Text } from '@/components/ui';
-import { LANGUAGES, type Language } from '@/i18n/languages';
+import { ZelligeMosaic } from '@/components/brand/ZelligeMosaic';
+import { Button, SegmentedControl, Text } from '@/components/ui';
 import { changeLanguage, useLanguage } from '@/i18n/direction';
+import { LANGUAGES, LANGUAGE_META, type Language } from '@/i18n/languages';
 import { useL10n } from '@/i18n/useL10n';
 import { saveSettings } from '@/stores/settings';
-import { colors, radii, screenPadding, shadows, space, tints, type ColorToken } from '@/theme';
+import { colors, radii, space } from '@/theme';
 
-/** Floating example "pro" chip on the hero; bobs gently. */
-function HeroChip({
-  icon: Glyph,
-  iconColor,
-  tint,
-  title,
-  subtitle,
-  subColor = 'muted',
-  star,
-  delay,
-  style,
-}: {
-  icon: LucideIcon;
-  iconColor: string;
-  tint: string;
-  title: string;
-  subtitle: string;
-  subColor?: ColorToken;
-  star?: boolean;
-  delay: number;
-  style: object;
-}) {
-  const y = useSharedValue(0);
-  useEffect(() => {
-    y.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(-5, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
-          withTiming(0, { duration: 1800, easing: Easing.inOut(Easing.sin) }),
-        ),
-        -1,
-      ),
-    );
-  }, [delay, y]);
-  const bob = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
-
-  return (
-    <Animated.View entering={FadeInDown.delay(150 + delay / 2).springify().damping(16)} style={[styles.chip, style]}>
-      <Animated.View style={[styles.chipInner, bob]}>
-        <View style={[styles.chipIcon, { backgroundColor: tint }]}>
-          <Glyph size={22} color={iconColor} strokeWidth={2} />
-        </View>
-        <View style={styles.chipText}>
-          <Text variant="h3" weight={700} numberOfLines={1}>
-            {title}
-          </Text>
-          <View style={styles.chipSubRow}>
-            {star ? <Icon icon={Star} size={14} color="accent" fill="accent" strokeWidth={1.5} /> : null}
-            <Text variant="small" weight={600} color={subColor} numberOfLines={1}>
-              {subtitle}
-            </Text>
-          </View>
-        </View>
-      </Animated.View>
-    </Animated.View>
-  );
-}
+const SHEET_DELAY = 850;
 
 export default function Welcome() {
   const l = useL10n();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const current = useLanguage();
   const [busy, setBusy] = useState(false);
 
@@ -104,121 +40,73 @@ export default function Welcome() {
     router.push('/auth/phone');
   };
 
-  return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} bounces={false}>
-        {/* Hero */}
-        <View style={styles.hero}>
-          <StarPattern />
-          <KhatamOutline size={260} opacity={0.16} strokeWidth={16} style={styles.heroKhatam} />
-          <View style={styles.heroLogo}>
-            <Logo size={30} />
-          </View>
-          <HeroChip
-            icon={Droplet}
-            iconColor={colors.primary}
-            tint={colors.primarySoft}
-            title={l.categoryName('plombier')}
-            subtitle={l.t('welcome.chipPlumberSub')}
-            subColor="success"
-            delay={0}
-            style={styles.chip1}
-          />
-          <HeroChip
-            icon={Wrench}
-            iconColor={tints[0].fg}
-            tint={tints[0].bg}
-            title={l.categoryName('mecanicien')}
-            subtitle={l.t('welcome.chipMechanicSub')}
-            star
-            delay={600}
-            style={styles.chip2}
-          />
-          <HeroChip
-            icon={TriangleRight}
-            iconColor={tints[1].fg}
-            tint={tints[1].bg}
-            title={l.categoryName('architecte')}
-            subtitle={l.t('welcome.chipArchitectSub')}
-            delay={1200}
-            style={styles.chip3}
-          />
-        </View>
+  // The mosaic fills what the sheet leaves visible (a bit more, it slides under).
+  const sheetHeight = Math.min(430, height * 0.52) + insets.bottom;
 
-        {/* Copy */}
-        <View style={styles.body}>
-          <Text variant="display" style={styles.title} accessibilityRole="header">
-            {l.t('welcome.title')}
+  return (
+    <View style={styles.root}>
+      <StatusBar style="light" />
+      <ZelligeMosaic width={width} height={height - sheetHeight + 60} />
+
+      <Animated.View entering={FadeInDown.delay(200).duration(600)} style={[styles.logo, { top: insets.top + space.md }]}>
+        <Logo size={28} />
+      </Animated.View>
+
+      <Animated.View
+        entering={SlideInDown.delay(SHEET_DELAY).springify().damping(20).stiffness(140)}
+        style={[styles.sheet, { minHeight: sheetHeight, paddingBottom: insets.bottom + space.lg }]}
+      >
+        <Animated.View entering={FadeInDown.delay(SHEET_DELAY + 200).duration(600)}>
+          <Text variant="hero" accessibilityRole="header">
+            {l.t('welcome.titleLead')}
+            <Text variant="hero" color="primary">
+              {l.t('welcome.titleAccent')}
+            </Text>
           </Text>
           <Text variant="body" color="muted" style={styles.subtitle}>
             {l.t('welcome.subtitle')}
           </Text>
+        </Animated.View>
 
-          <Text variant="label" color="muted" style={styles.langLabel}>
-            {l.t('welcome.chooseLanguage')}
-          </Text>
-          <View style={styles.grid} accessibilityRole="radiogroup">
-            {[LANGUAGES.slice(0, 2), LANGUAGES.slice(2, 4)].map((row, i) => (
-              <View key={i} style={styles.gridRow}>
-                {row.map((lang) => (
-                  <LanguageOption key={lang} lang={lang} selected={current === lang} onPress={() => void pickLanguage(lang)} />
-                ))}
-              </View>
-            ))}
-          </View>
-        </View>
+        <Animated.View entering={FadeInDown.delay(SHEET_DELAY + 320).duration(600)} style={styles.languages}>
+          <SegmentedControl
+            tone="cobalt"
+            value={current}
+            onChange={(v) => void pickLanguage(v)}
+            segments={LANGUAGES.map((lang) => ({ value: lang, label: lang === 'ar' ? LANGUAGE_META.ar.native : LANGUAGE_META[lang].code }))}
+          />
+        </Animated.View>
 
-        <View style={styles.footer}>
-          <Button label={l.t('welcome.start')} variant="dark" iconEnd={ArrowRight} onPress={() => void start()} loading={busy} fullWidth />
-          <View style={styles.signInRow}>
-            <Text variant="small" color="muted">
-              {l.t('welcome.haveAccount')}
-            </Text>
-            <Text variant="smallStrong" weight={700} color="primary" onPress={() => void signIn()} accessibilityRole="link" suppressHighlighting>
+        <Animated.View entering={FadeInDown.delay(SHEET_DELAY + 440).duration(600)} style={styles.footer}>
+          <Button label={l.t('welcome.start')} variant="dark" iconEnd={ArrowRight} iconEndCircle onPress={() => void start()} loading={busy} fullWidth />
+          <Text variant="smallStrong" color="muted" align="center" onPress={() => void signIn()} accessibilityRole="link" suppressHighlighting>
+            {l.t('welcome.haveAccount')}{' '}
+            <Text variant="smallStrong" weight={700} color="primary">
               {l.t('welcome.signIn')}
             </Text>
-          </View>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+          </Text>
+        </Animated.View>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { flexGrow: 1, paddingHorizontal: space.md, paddingTop: space.sm },
-  hero: {
-    height: 330,
-    borderRadius: radii.hero,
-    backgroundColor: colors.primary,
-    overflow: 'hidden',
-  },
-  heroKhatam: { position: 'absolute', end: -70, bottom: -80 },
-  heroLogo: { position: 'absolute', top: space.xxl, start: space.xxl },
-  chip: { position: 'absolute' },
-  chip1: { top: 92, start: 22 },
-  chip2: { top: 168, end: 20 },
-  chip3: { top: 244, start: 40 },
-  chipInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
+  root: { flex: 1, backgroundColor: colors.primary },
+  logo: { position: 'absolute', start: 22 },
+  sheet: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    bottom: 0,
     backgroundColor: colors.card,
-    borderRadius: radii.card,
-    paddingVertical: space.md,
-    paddingStart: space.md,
-    paddingEnd: space.xl,
-    ...shadows.lg,
+    borderTopLeftRadius: radii.sheet + 4,
+    borderTopRightRadius: radii.sheet + 4,
+    paddingHorizontal: space.xxl,
+    paddingTop: space.xxxl - 2,
+    gap: space.xl,
   },
-  chipIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  chipText: { gap: 1 },
-  chipSubRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  body: { paddingHorizontal: screenPadding - space.md + space.sm, paddingTop: space.xxl + 4 },
-  title: { fontSize: 30, lineHeight: 36 },
   subtitle: { marginTop: space.md },
-  langLabel: { marginTop: space.xxl, marginBottom: space.md },
-  grid: { gap: space.md },
-  gridRow: { flexDirection: 'row', gap: space.md },
-  footer: { marginTop: 'auto', paddingTop: space.xxl, paddingBottom: space.sm, paddingHorizontal: screenPadding - space.md + space.sm, gap: space.lg },
-  signInRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
+  languages: {},
+  footer: { marginTop: 'auto', gap: space.lg },
 });

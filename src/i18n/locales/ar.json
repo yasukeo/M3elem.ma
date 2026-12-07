@@ -27,19 +27,21 @@
     "chipMechanicSub": "4,9 · 212 تقييماً",
     "chipArchitectSub": "عرض سعر خلال 24 ساعة",
     "title": "كل الحرفيين في مدينتك، في جيبك.",
-    "subtitle": "سبّاك، ميكانيكي، مهندس معماري… ابحث وقارن واحجز في ثوانٍ.",
+    "subtitle": "سبّاكون، كهربائيون، مهندسون معماريون… موثَّقون ومُقيَّمون، قريبون منك.",
     "chooseLanguage": "اختر لغتك",
     "start": "ابدأ الآن",
-    "haveAccount": "لديك حساب؟",
+    "haveAccount": "لديّ حساب ·",
     "signIn": "تسجيل الدخول",
-    "restarting": "جارٍ تطبيق الاتجاه…"
+    "restarting": "جارٍ تطبيق الاتجاه…",
+    "titleLead": "مدينتك فيها ",
+    "titleAccent": "أيادٍ من ذهب."
   },
   "home": {
     "yourLocation": "موقعك",
     "changeLocation": "تغيير الحي",
     "notifications": "الإشعارات",
-    "title": "ماذا تحتاج اليوم؟",
-    "searchPlaceholder": "سبّاك، صبّاغ، قطع غيار…",
+    "title": "ماذا سنُصلح اليوم؟",
+    "searchPlaceholder": "تسرّب، مقبس، قفل، صباغة…",
     "filters": "التصفية",
     "segmentServices": "الخدمات",
     "segmentShops": "المنتجات والمتاجر",
@@ -47,9 +49,10 @@
     "emergencyBadge": "طوارئ 24/7",
     "emergencyTitle": "تسرّب، عطل، باب مغلق؟",
     "emergencyBody": "حرفي موثوق يصلك في أسرع وقت، ليلاً ونهاراً.",
-    "emergencyCta": "اطلب حرفياً الآن",
-    "nearby": "بالقرب منك",
-    "shopsSoon": "متاجر حيّك ستصل قريباً جداً إلى {{app}}."
+    "emergencyCta": "حرفي بسرعة",
+    "nearby": "الأعلى تقييماً بالقرب منك",
+    "shopsSoon": "متاجر حيّك ستصل قريباً جداً إلى {{app}}.",
+    "youAreIn": "أنت في"
   },
   "categories": {
     "title": "كل الفئات",
@@ -82,7 +85,10 @@
     "resultsCount_two": "نتيجتان",
     "resultsCount_few": "{{count}} نتائج",
     "resultsCount_many": "{{count}} نتيجة",
-    "resultsCount_other": "{{count}} نتيجة"
+    "resultsCount_other": "{{count}} نتيجة",
+    "titleCount": "{{count}} حرفيين على بُعد أقل من 2 كلم",
+    "nearest": "الأقرب",
+    "cheapest": "الأرخص"
   },
   "pro": {
     "years_zero": "أقل من سنة",
@@ -124,7 +130,13 @@
     "unfavorite": "إزالة من المفضّلة",
     "shareMessage": "{{name}}، {{trade}} في {{area}}، على {{app}}: {{url}}",
     "notFound": "هذا الملف لم يعد متاحاً.",
-    "freeTravel": "مجّاناً"
+    "freeTravel": "مجّاناً",
+    "bookShort": "احجز",
+    "fromPrice": "ابتداءً من {{price}}",
+    "online": "متصل",
+    "clientsSay": "آراء الزبناء",
+    "theirServices": "خدماته",
+    "trade": "في المهنة"
   },
   "time": {
     "today": "اليوم",
@@ -184,7 +196,10 @@
     "pendingSub": "سيردّ {{name}} على طلبك",
     "declinedTitle": "{{name}} غير متاح",
     "declinedSub": "اختر حرفياً آخر، الأمر لا يتطلّب سوى دقيقة.",
-    "findAnother": "ابحث عن حرفي آخر"
+    "findAnother": "ابحث عن حرفي آخر",
+    "arrivesAt": "يصل {{name}} حوالي {{time}}",
+    "minUnit": "د",
+    "codeFor": "أعطه لـ{{name}} عند وصوله"
   },
   "bookings": {
     "title": "حجوزاتي",
@@ -390,6 +405,13 @@
     "myListing": "ملفي",
     "viewListing": "عرض ملفي العمومي",
     "verified": "موثَّق",
-    "unverified": "قيد التحقق"
+    "unverified": "قيد التحقق",
+    "hello": "سلام، {{name}}",
+    "earnedMonth": "مداخيل هذا الشهر",
+    "availableTitle": "أنا متاح",
+    "pausedTitle": "متوقّف مؤقتاً",
+    "availableSubV2": "الزبناء القريبون يرونك",
+    "pausedSub": "لن تتوصّل بطلبات جديدة",
+    "weekdays": "ن,ث,ر,خ,ج,س,ح"
   }
 }

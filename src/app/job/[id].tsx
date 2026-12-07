@@ -5,11 +5,14 @@ import { ArrowRight, CalendarClock, Check, ChevronLeft, Navigation, Phone, Radio
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { StarTile } from '@/components/brand/StarTile';
 
 import { baseMapProps } from '@/components/map/mapStyle';
 import { HomePin } from '@/components/map/Markers';
-import { Button, Card, HList, Icon, IconButton, showToast, Tag, Text } from '@/components/ui';
+import { Button, HList, Icon, IconButton, showToast, Tag, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
 import { useBooking, useBookingPhotos, useClientContact, useJobAction, useMyPro, usePro } from '@/data/queries';
 import { jobStatus } from '@/features/pro/JobCard';
@@ -17,7 +20,7 @@ import { useShareLocation } from '@/features/pro/useShareLocation';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
-import { colors, fontFamily, radii, screenPadding, shadows, space } from '@/theme';
+import { colors, fontFamily, radii, space, zellige } from '@/theme';
 
 function openDirections(lat: number, lng: number) {
   const url = Platform.select({
@@ -49,7 +52,7 @@ export default function JobDetail() {
   if (isLoading || !booking) {
     return (
       <View style={[styles.safe, styles.center]}>
-        <ActivityIndicator color={colors.primary} />
+        <ActivityIndicator color={colors.white} />
       </View>
     );
   }
@@ -99,11 +102,11 @@ export default function JobDetail() {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['bottom']}>
+    <SafeAreaView style={styles.safe} edges={[]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* Map of the job location */}
-          <View style={[styles.map, { height: 200 + insets.top }]}>
+          <View style={[styles.map, { height: 236 + insets.top }]}>
             <MapView
               style={StyleSheet.absoluteFill}
               {...baseMapProps}
@@ -127,64 +130,68 @@ export default function JobDetail() {
             </View>
           </View>
 
-          <View style={styles.body}>
+          <Animated.View entering={FadeInDown.duration(500)} style={styles.body}>
             <View style={styles.titleRow}>
-              <Tag label={l.t(status.key as 'proMode.statusPending')} tone={status.tone} />
-              <Text variant="h2" weight={800}>
+              <Tag label={l.t(status.key as 'proMode.statusPending')} tone={status.tone === 'neutral' || status.tone === 'outline' ? 'night' : status.tone} />
+              <Text variant="stat" color="white">
                 {l.price(booking.finalPrice ?? estimate)}
               </Text>
             </View>
-            <Text variant="title">{l.tr(service?.name)}</Text>
+            <Text variant="title" color="white">
+              {l.tr(service?.name)}
+            </Text>
             <View style={styles.inline}>
-              <Icon icon={scheduled ? CalendarClock : Zap} size={16} color={scheduled ? 'muted' : 'accent'} />
-              <Text variant="body" color="muted">
+              <Icon icon={scheduled ? CalendarClock : Zap} size={16} color={scheduled ? 'nightMuted' : 'accent'} />
+              <Text variant="body" color="nightMuted">
                 {scheduled ? `${formatDay(scheduled, l.lang)} · ${formatClock(scheduled)}` : l.t('proMode.asap')}
               </Text>
             </View>
 
             {ongoing ? (
-              <Card style={styles.client}>
-                <View style={styles.clientIcon}>
-                  <Icon icon={User} size={22} color="primary" />
-                </View>
+              <View style={[styles.card, styles.client]}>
+                <StarTile size={50} color={zellige.turquoise}>
+                  <Icon icon={User} size={22} color="white" />
+                </StarTile>
                 <View style={styles.flex}>
-                  <Text variant="label" color="muted">
+                  <Text variant="label" color="nightMuted">
                     {l.t('proMode.client')}
                   </Text>
-                  <Text variant="bodyStrong" weight={700}>
+                  <Text variant="h3" color="white">
                     {contact?.firstName || l.t('proMode.clientFallback', { app: appConfig.name })}
                   </Text>
                   {contact?.phone ? (
-                    <Text variant="small" color="muted" ltr>
+                    <Text variant="small" color="nightMuted" ltr>
                       {formatPhone(contact.phone)}
                     </Text>
                   ) : null}
                 </View>
                 {contact?.phone ? (
-                  <IconButton icon={Phone} label={l.t('proMode.call')} variant="soft" size={48} onPress={() => void Linking.openURL(`tel:${contact.phone}`)} />
+                  <IconButton icon={Phone} label={l.t('proMode.call')} variant="primary" size={50} onPress={() => void Linking.openURL(`tel:${contact.phone}`)} />
                 ) : null}
-              </Card>
+              </View>
             ) : null}
 
-            <Card style={styles.block}>
-              <Text variant="label" color="muted">
+            <View style={[styles.card, styles.block]}>
+              <Text variant="label" color="nightMuted">
                 {l.t('proMode.address')}
               </Text>
-              <Text variant="bodyStrong" weight={600}>
+              <Text variant="bodyStrong" weight={600} color="white">
                 {booking.addressText}
               </Text>
               {booking.addressDetails ? (
-                <Text variant="small" color="muted">
+                <Text variant="small" color="nightMuted">
                   {booking.addressDetails}
                 </Text>
               ) : null}
-            </Card>
+            </View>
 
-            <Card style={styles.block}>
-              <Text variant="label" color="muted">
+            <View style={[styles.card, styles.block]}>
+              <Text variant="label" color="nightMuted">
                 {l.t('proMode.problem')}
               </Text>
-              <Text variant="body">{booking.problem ?? l.t('proMode.noProblem')}</Text>
+              <Text variant="body" color="white">
+                {booking.problem ?? l.t('proMode.noProblem')}
+              </Text>
               {photoUrls.length ? (
                 <HList padding={0} gap={space.sm} style={styles.photos}>
                   {photoUrls.map((uri) => (
@@ -192,20 +199,20 @@ export default function JobDetail() {
                   ))}
                 </HList>
               ) : null}
-            </Card>
+            </View>
 
             {/* On site: the client's code unlocks the final step */}
             {booking.status === 'on_site' ? (
-              <Card style={styles.block}>
+              <View style={[styles.card, styles.block]}>
                 <View style={styles.inline}>
-                  <Icon icon={ShieldCheck} size={20} color={verified ? 'success' : 'primary'} />
-                  <Text variant="h3" weight={800}>
+                  <Icon icon={ShieldCheck} size={20} color={verified ? 'successBright' : 'accent'} />
+                  <Text variant="h2" color="white">
                     {verified ? l.t('proMode.codeOk') : l.t('proMode.codeTitle')}
                   </Text>
                 </View>
                 {verified ? (
                   <View style={styles.priceBlock}>
-                    <Text variant="label" color="muted">
+                    <Text variant="label" color="nightMuted">
                       {l.t('proMode.finalPrice')}
                     </Text>
                     <TextInput
@@ -213,21 +220,21 @@ export default function JobDetail() {
                       onChangeText={(v) => setFinalPrice(v.replace(/\D/g, '').slice(0, 7))}
                       keyboardType="number-pad"
                       accessibilityLabel={l.t('proMode.finalPrice')}
-                      style={[styles.priceInput, { fontFamily: fontFamily('latin', 800) }]}
+                      style={[styles.priceInput, { fontFamily: fontFamily('latin', 800, 'display') }]}
                     />
-                    <Text variant="label" color="muted" weight={500}>
+                    <Text variant="label" color="nightMuted" weight={500}>
                       {l.t('proMode.finalPriceHint')}
                     </Text>
                   </View>
                 ) : (
                   <>
-                    <Text variant="small" color="muted">
+                    <Text variant="small" color="nightMuted">
                       {l.t('proMode.codeHint')}
                     </Text>
                     <Pressable style={styles.codeCells} onPress={() => codeRef.current?.focus()} accessibilityLabel={l.t('proMode.codeTitle')}>
                       {Array.from({ length: 4 }, (_, i) => (
                         <View key={i} style={[styles.codeCell, i === code.length && styles.codeCellActive, codeError && styles.codeCellError]}>
-                          <Text variant="h1" ltr>
+                          <Text variant="code" color="white" ltr style={styles.codeDigit}>
                             {code[i] ?? ''}
                           </Text>
                         </View>
@@ -254,31 +261,31 @@ export default function JobDetail() {
                     ) : null}
                   </>
                 )}
-              </Card>
+              </View>
             ) : null}
-          </View>
+          </Animated.View>
         </ScrollView>
 
         {/* One clear next step, pinned to the bottom */}
         {ongoing ? (
-          <View style={styles.footer}>
+          <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]}>
             {booking.status === 'en_route' ? (
               <View style={styles.sharing}>
-                <Icon icon={Radio} size={16} color={sharing === 'denied' || sharing === 'error' ? 'danger' : 'success'} />
-                <Text variant="label" color={sharing === 'denied' || sharing === 'error' ? 'danger' : 'success'} style={styles.flex}>
+                <Icon icon={Radio} size={16} color={sharing === 'denied' || sharing === 'error' ? 'dangerSoft' : 'successBright'} />
+                <Text variant="label" color={sharing === 'denied' || sharing === 'error' ? 'dangerSoft' : 'successBright'} style={styles.flex}>
                   {sharing === 'denied' ? l.t('proMode.locationDenied') : l.t('proMode.sharing')}
                 </Text>
               </View>
             ) : null}
             {booking.status === 'confirmed' ? (
-              <Text variant="label" color="muted" weight={500}>
+              <Text variant="label" color="nightMuted" weight={500}>
                 {l.t('proMode.startSub')}
               </Text>
             ) : null}
 
             {booking.status === 'pending' ? (
               <View style={styles.actions}>
-                <Button label={l.t('proMode.decline')} variant="outline" onPress={decline} style={styles.flex} disabled={action.isPending} />
+                <Button label={l.t('proMode.decline')} variant="night" onPress={decline} style={styles.flex} disabled={action.isPending} />
                 <Button
                   label={l.t('proMode.accept')}
                   iconStart={Check}
@@ -309,47 +316,56 @@ export default function JobDetail() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.night },
   center: { alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   grow: { flex: 2 },
-  scroll: { paddingBottom: space.xxxl },
-  map: { backgroundColor: colors.fill, overflow: 'hidden' },
-  mapBar: { position: 'absolute', start: screenPadding - 4, end: screenPadding - 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  body: { paddingHorizontal: screenPadding, paddingTop: space.xl, gap: space.md },
+  scroll: { paddingBottom: space.huge },
+  map: { backgroundColor: colors.nightCard, overflow: 'hidden' },
+  mapBar: { position: 'absolute', start: 16, end: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  // The night sheet overlaps the map with a big rounded top edge.
+  body: {
+    marginTop: -40,
+    backgroundColor: colors.night,
+    borderTopLeftRadius: radii.sheet,
+    borderTopRightRadius: radii.sheet,
+    paddingHorizontal: 18,
+    paddingTop: space.xxl,
+    gap: space.md,
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  card: { backgroundColor: colors.nightCard, borderRadius: radii.card },
   client: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, marginTop: space.sm },
-  clientIcon: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  block: { padding: space.lg, gap: space.sm },
+  block: { padding: space.lg + 2, gap: space.sm },
   photos: { marginTop: space.sm },
-  photo: { width: 120, height: 120, borderRadius: radii.button, backgroundColor: colors.fill },
+  photo: { width: 120, height: 120, borderRadius: radii.tile, backgroundColor: colors.nightRaised },
   codeCells: { direction: 'ltr', flexDirection: 'row', gap: space.md, marginTop: space.sm },
-  codeCell: { width: 60, height: 68, borderRadius: radii.button, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  codeCellActive: { borderColor: colors.primary, borderWidth: 2 },
+  codeCell: { width: 62, height: 70, borderRadius: radii.tile, borderWidth: 2, borderColor: colors.nightRaised, backgroundColor: colors.nightRaised, alignItems: 'center', justifyContent: 'center' },
+  codeCellActive: { borderColor: colors.accent },
   codeCellError: { borderColor: colors.danger },
+  codeDigit: { fontSize: 26, lineHeight: 32 },
   hidden: { position: 'absolute', opacity: 0, width: 1, height: 1 },
   priceBlock: { gap: space.sm },
   priceInput: {
     direction: 'ltr',
-    height: 64,
+    height: 68,
     borderRadius: radii.input,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    paddingHorizontal: space.lg,
+    borderWidth: 2,
+    borderColor: colors.accent,
+    backgroundColor: colors.nightRaised,
+    paddingHorizontal: space.xl,
     fontSize: 28,
-    color: colors.ink,
+    color: colors.white,
     textAlign: 'left',
   },
   footer: {
-    paddingHorizontal: screenPadding,
+    paddingHorizontal: 18,
     paddingTop: space.md,
-    paddingBottom: space.sm,
     gap: space.sm,
-    backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    ...shadows.sm,
+    backgroundColor: colors.nightCard,
+    borderTopLeftRadius: radii.hero,
+    borderTopRightRadius: radii.hero,
   },
   sharing: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actions: { flexDirection: 'row', gap: space.md },

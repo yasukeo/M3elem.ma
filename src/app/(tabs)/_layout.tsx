@@ -1,31 +1,26 @@
 import { Tabs } from 'expo-router/tabs';
 import { CalendarDays, House, Map, MessageSquare, User, type LucideIcon } from 'lucide-react-native';
-import { Platform, StyleSheet, type ColorValue } from 'react-native';
+import type { ColorValue } from 'react-native';
 
-import { useIsRTL } from '@/i18n/direction';
+import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useL10n } from '@/i18n/useL10n';
-import { colors, fontFamily } from '@/theme';
+import { colors } from '@/theme';
 
 function tabIcon(icon: LucideIcon) {
   return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
     const Glyph = icon;
-    return <Glyph size={24} color={String(color)} strokeWidth={focused ? 2.3 : 1.9} />;
+    return <Glyph size={22} color={String(color)} strokeWidth={focused ? 2.4 : 2} />;
   };
 }
 
 export default function TabsLayout() {
   const { t } = useL10n();
-  const isRTL = useIsRTL();
 
   return (
     <Tabs
+      tabBar={(props) => <FloatingTabBar {...props} tone="ink" />}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: styles.bar,
-        tabBarItemStyle: styles.item,
-        tabBarLabelStyle: [styles.label, { fontFamily: fontFamily(isRTL ? 'arabic' : 'latin', 600) }],
         sceneStyle: { backgroundColor: colors.background },
         tabBarHideOnKeyboard: true,
       }}
@@ -38,17 +33,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  bar: {
-    backgroundColor: colors.card,
-    borderTopColor: colors.border,
-    borderTopWidth: StyleSheet.hairlineWidth * 2,
-    // Height is left to the navigator so it adds the home-indicator inset itself.
-    paddingTop: 6,
-    minHeight: Platform.OS === 'android' ? 64 : undefined,
-    elevation: 0,
-  },
-  item: { paddingVertical: 2 },
-  label: { fontSize: 12, marginTop: 2 },
-});

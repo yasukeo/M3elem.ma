@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View 
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StarTile, starEntering } from '@/components/brand/StarTile';
 import { Button, Icon, IconButton, Text } from '@/components/ui';
 import { useL10n } from '@/i18n/useL10n';
 import { formatPhone } from '@/lib/phone';
@@ -78,9 +79,11 @@ export default function OtpScreen() {
           <IconButton icon={ChevronLeft} label={l.t('common.back')} directional size={48} onPress={() => router.back()} />
         </View>
         <View style={styles.body}>
-          <View style={styles.badge}>
-            <Icon icon={MessageSquareText} size={28} color="primary" />
-          </View>
+          <Animated.View entering={starEntering(0)} style={styles.badge}>
+            <StarTile size={68} color={colors.primary}>
+              <Icon icon={MessageSquareText} size={28} color="white" />
+            </StarTile>
+          </Animated.View>
           <Text variant="title" accessibilityRole="header">
             {l.t('auth.otpTitle')}
           </Text>
@@ -159,24 +162,24 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: screenPadding - 4, paddingVertical: space.sm },
   body: { paddingHorizontal: screenPadding, gap: space.md, paddingTop: space.lg },
-  badge: { width: 64, height: 64, borderRadius: radii.tile, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  badge: { alignSelf: 'flex-start', marginBottom: space.sm },
   cells: { direction: 'ltr', flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, marginTop: space.xl },
   cell: {
     flex: 1,
     maxWidth: 56,
     height: 64,
-    borderRadius: radii.button,
+    borderRadius: radii.md,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cellFilled: { borderColor: colors.borderStrong },
-  cellActive: { borderColor: colors.primary, borderWidth: 2 },
+  cellFilled: { backgroundColor: colors.primaryTint, borderColor: colors.primaryTint },
+  cellActive: { borderColor: colors.primary },
   cellError: { borderColor: colors.danger },
   hidden: { position: 'absolute', opacity: 0, width: 1, height: 1, fontFamily: fontFamily('latin', 400) },
-  demo: { alignSelf: 'flex-start', backgroundColor: colors.primarySoft, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radii.sm },
+  demo: { alignSelf: 'flex-start', backgroundColor: colors.primarySoft, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radii.pill },
   links: { flexDirection: 'row', justifyContent: 'space-between', marginTop: space.md },
   footer: { marginTop: 'auto', paddingHorizontal: screenPadding, paddingBottom: space.md },
 });

@@ -15,7 +15,7 @@ import { LANGUAGE_META } from '@/i18n/languages';
 import { useL10n } from '@/i18n/useL10n';
 import { useAuth } from '@/stores/auth';
 import { saveSettings } from '@/stores/settings';
-import { colors, fontFamily, radii, screenPadding, space } from '@/theme';
+import { colors, fontFamily, radii, screenPadding, shadows, space } from '@/theme';
 import { PRO_HOME } from '@/lib/routes';
 
 const SPOKEN: SpokenLanguage[] = ['darija', 'tamazight', 'ar', 'fr', 'en', 'es'];
@@ -285,34 +285,32 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space.lg,
     borderRadius: radii.pill,
-    borderWidth: 1.5,
-    borderColor: colors.border,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  card: { backgroundColor: colors.card, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border },
-  divider: { height: 1, backgroundColor: colors.border },
+  card: { backgroundColor: colors.card, borderRadius: radii.card, overflow: 'hidden' },
+  divider: { height: 1.5, backgroundColor: colors.background, marginHorizontal: space.lg },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stepValue: { minWidth: 48 },
   service: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
-  check: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  check: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   priceBox: { alignItems: 'flex-end' },
   priceOff: { opacity: 0.4 },
   priceInput: {
     minWidth: 80,
-    height: 40,
-    borderRadius: radii.sm,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    paddingHorizontal: space.sm,
+    height: 42,
+    borderRadius: radii.pill,
+    backgroundColor: colors.background,
+    paddingVertical: 0,
+    paddingHorizontal: space.md,
     fontSize: 16,
     color: colors.ink,
     textAlign: 'right',
   },
   note: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: space.lg, borderRadius: radii.card, backgroundColor: colors.primaryTint },
-  footer: { paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
+  footer: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.sm, borderTopLeftRadius: radii.hero, borderTopRightRadius: radii.hero, backgroundColor: colors.card, ...shadows.dock },
 });

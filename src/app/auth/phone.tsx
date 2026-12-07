@@ -2,8 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, ChevronLeft, Smartphone } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StarTile, starEntering } from '@/components/brand/StarTile';
 import { Button, Icon, IconButton, Text } from '@/components/ui';
 import { useL10n } from '@/i18n/useL10n';
 import { formatLocalInput, toE164 } from '@/lib/phone';
@@ -42,9 +44,11 @@ export default function PhoneSignIn() {
           <IconButton icon={ChevronLeft} label={l.t('common.back')} directional size={48} onPress={() => router.back()} />
         </View>
         <View style={styles.body}>
-          <View style={styles.badge}>
-            <Icon icon={Smartphone} size={28} color="primary" />
-          </View>
+          <Animated.View entering={starEntering(0)} style={styles.badge}>
+            <StarTile size={68} color={colors.primary}>
+              <Icon icon={Smartphone} size={28} color="white" />
+            </StarTile>
+          </Animated.View>
           <Text variant="title" accessibilityRole="header">
             {l.t('auth.phoneTitle')}
           </Text>
@@ -104,7 +108,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingHorizontal: screenPadding - 4, paddingVertical: space.sm },
   body: { paddingHorizontal: screenPadding, gap: space.md, paddingTop: space.lg },
-  badge: { width: 64, height: 64, borderRadius: radii.tile, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
+  badge: { alignSelf: 'flex-start', marginBottom: space.sm },
   label: { marginTop: space.xl },
   field: {
     direction: 'ltr',
@@ -113,12 +117,12 @@ const styles = StyleSheet.create({
     height: 60,
     borderRadius: radii.input,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.card,
     overflow: 'hidden',
   },
   fieldError: { borderColor: colors.danger },
-  prefix: { height: '100%', justifyContent: 'center', paddingHorizontal: space.lg, backgroundColor: colors.fill, borderRightWidth: 1, borderRightColor: colors.border },
+  prefix: { height: '100%', justifyContent: 'center', paddingStart: space.xl, paddingEnd: space.md, backgroundColor: colors.primarySoft },
   input: { flex: 1, height: '100%', paddingHorizontal: space.lg, fontSize: 18, letterSpacing: 1, color: colors.ink },
   footer: { marginTop: 'auto', paddingHorizontal: screenPadding, paddingBottom: space.md, gap: space.md },
 });

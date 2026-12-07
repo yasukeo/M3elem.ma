@@ -1,35 +1,26 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, MapPinOff, MessageSquare, Phone, Share as ShareIcon, ShieldCheck, Star, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, MapPinOff, MessageSquare, Phone, Share as ShareIcon } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomSheet, BottomSheetScrollView } from '@/components/BottomSheet';
+import { ArchFrame } from '@/components/brand/ArchFrame';
+import { StarTile, starEntering } from '@/components/brand/StarTile';
 import { baseMapProps } from '@/components/map/mapStyle';
 import { HomePin, MovingPro } from '@/components/map/Markers';
 import { PlateBadge } from '@/components/PlateBadge';
 import { StepProgress } from '@/components/StepProgress';
-import { Avatar, Button, EmptyState, Icon, IconButton, PressableScale, showToast, Text } from '@/components/ui';
+import { Button, EmptyState, IconButton, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
 import { repo, useBooking, useCancelBooking, usePro } from '@/data/queries';
 import { stepFor, useTrackingFeed } from '@/features/tracking/useTrackingFeed';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay, initials } from '@/lib/format';
-import { colors, radii, screenPadding, shadows, space, type ColorToken } from '@/theme';
-
-function ActionTile({ icon, label, onPress, tone }: { icon: LucideIcon; label: string; onPress: () => void; tone: 'primary' | 'neutral' }) {
-  const fg: ColorToken = tone === 'primary' ? 'primary' : 'ink';
-  return (
-    <PressableScale onPress={onPress} haptic accessibilityLabel={label} style={[styles.action, tone === 'primary' ? styles.actionPrimary : styles.actionNeutral]}>
-      <Icon icon={icon} size={22} color={fg} />
-      <Text variant="smallStrong" weight={700} color={fg} numberOfLines={1}>
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
+import { colors, radii, shadows, space, zellige } from '@/theme';
 
 export default function Tracking() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -115,83 +106,79 @@ export default function Tracking() {
       }),
     });
 
-  // ── Top card copy per status ──
-  let topSmall = '';
-  let topBig: React.ReactNode = null;
-  if (feed.status === 'en_route') {
-    topSmall = feed.locating ? l.t('tracking.locating') : l.t('tracking.onTheWay', { name: shortName });
-    topBig = (
-      <Text variant="h1" numberOfLines={1}>
-        {l.t('tracking.arrivingIn')}{' '}
-        <Text variant="h1" color="primary">
-          {l.t('tracking.minutes', { count: feed.etaMinutes ?? 0 })}
-        </Text>
-      </Text>
-    );
-  } else if (feed.status === 'on_site') {
-    topSmall = l.t('tracking.arrivedSub');
-    topBig = <Text variant="h1">{l.t('tracking.arrivedTitle', { name: shortName })}</Text>;
+  // ── Status card copy ──
+  let eyebrow = '';
+  let headline = '';
+  if (feed.status === 'on_site') {
+    eyebrow = l.t('tracking.arrivedSub');
+    headline = l.t('tracking.arrivedTitle', { name: shortName });
   } else if (feed.status === 'pending') {
-    // Pros with an account accept each request first.
-    topSmall = l.t('tracking.pendingSub', { name: shortName });
-    topBig = (
-      <Text variant="h2" numberOfLines={1}>
-        {l.t('tracking.pendingTitle')}
-      </Text>
-    );
+    eyebrow = l.t('tracking.pendingSub', { name: shortName });
+    headline = l.t('tracking.pendingTitle');
   } else if (feed.status === 'cancelled' && booking.cancelledByPro) {
-    topSmall = l.t('tracking.declinedSub');
-    topBig = (
-      <Text variant="h2" numberOfLines={2}>
-        {l.t('tracking.declinedTitle', { name: shortName })}
-      </Text>
-    );
+    eyebrow = l.t('tracking.declinedSub');
+    headline = l.t('tracking.declinedTitle', { name: shortName });
   } else if (waitingForPro) {
-    topSmall = scheduled ? l.t('tracking.scheduledTitle') : l.t('tracking.waitingPro');
-    topBig = (
-      <Text variant="h2" numberOfLines={1}>
-        {scheduled ? l.t('tracking.scheduledFor', { day: formatDay(scheduled, l.lang), time: formatClock(scheduled) }) : l.t('tracking.locating')}
-      </Text>
-    );
-  } else {
-    topSmall = l.tr(service?.name);
-    topBig = <Text variant="h1">{l.t(feed.status === 'completed' ? 'tracking.doneTitle' : 'tracking.cancelledTitle')}</Text>;
+    eyebrow = scheduled ? l.t('tracking.scheduledTitle') : l.t('tracking.waitingPro');
+    headline = scheduled ? l.t('tracking.scheduledFor', { day: formatDay(scheduled, l.lang), time: formatClock(scheduled) }) : l.t('tracking.locating');
+  } else if (feed.status !== 'en_route') {
+    eyebrow = l.tr(service?.name);
+    headline = l.t(feed.status === 'completed' ? 'tracking.doneTitle' : 'tracking.cancelledTitle');
   }
+  const driving = feed.status === 'en_route';
 
   return (
     <View style={styles.root}>
       <MapView ref={mapRef} style={StyleSheet.absoluteFill} {...baseMapProps} onMapReady={fit}>
         {feed.route.length > 1 ? (
-          <Polyline coordinates={feed.route} strokeColor={colors.primary} strokeWidth={5} lineCap="round" lineJoin="round" />
+          <Polyline coordinates={feed.route} strokeColor={colors.primary} strokeWidth={6} lineCap="round" lineJoin="round" />
         ) : null}
         <Marker coordinate={booking.destination} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={1}>
           <HomePin />
         </Marker>
         {feed.position && ongoing ? (
-          <Marker coordinate={feed.position} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={2}>
+          <Marker coordinate={feed.position} anchor={{ x: 0.5, y: 0.8 }} tracksViewChanges={false} zIndex={2}>
             <MovingPro initials={initials(pro.firstName, pro.lastName)} seed={pro.id} />
           </Marker>
         ) : null}
       </MapView>
 
-      <View style={[styles.top, { top: insets.top + space.sm }]}>
-        <IconButton icon={ChevronLeft} label={l.t('common.back')} directional shape="rounded" size={60} onPress={() => router.back()} />
-        <View style={styles.eta} accessibilityLiveRegion="polite">
-          <View style={styles.flex}>
-            <Text variant="small" color="muted" numberOfLines={1}>
-              {topSmall}
-            </Text>
-            {topBig}
-          </View>
-          {feed.status === 'en_route' && feed.arrival ? (
-            <Text variant="smallStrong" color="muted" ltr>
-              ~{formatClock(feed.arrival)}
-            </Text>
-          ) : null}
+      {/* Back + cobalt status card with the giant ETA */}
+      <Animated.View entering={FadeInDown.duration(600).springify().damping(18)} style={[styles.top, { top: insets.top + space.sm }]}>
+        <IconButton icon={ChevronLeft} label={l.t('common.back')} directional size={54} onPress={() => router.back()} />
+        <View style={styles.status} accessibilityLiveRegion="polite" accessibilityRole="summary">
+          {driving ? (
+            <>
+              <Text variant="bigNumber" color="white" ltr style={styles.eta}>
+                {feed.etaMinutes ?? '–'}
+              </Text>
+              <View style={styles.flex}>
+                <Text variant="h2" color="white">
+                  {l.t('tracking.minUnit')}
+                </Text>
+                <Text variant="label" weight={500} color="onPrimaryMuted" numberOfLines={2}>
+                  {feed.locating
+                    ? l.t('tracking.locating')
+                    : feed.arrival
+                      ? l.t('tracking.arrivesAt', { name: shortName, time: formatClock(feed.arrival) })
+                      : l.t('tracking.onTheWay', { name: shortName })}
+                </Text>
+              </View>
+            </>
+          ) : (
+            <View style={styles.flex}>
+              <Text variant="label" weight={500} color="onPrimaryMuted" numberOfLines={2}>
+                {eyebrow}
+              </Text>
+              <Text variant="h2" color="white" numberOfLines={2}>
+                {headline}
+              </Text>
+            </View>
+          )}
         </View>
-      </View>
+      </Animated.View>
 
-      <BottomSheet index={0} snapPoints={['50%', '82%']}>
+      <BottomSheet index={0} snapPoints={['46%', '82%']}>
         <BottomSheetScrollView contentContainerStyle={[styles.sheet, { paddingBottom: insets.bottom + space.lg }]}>
           {feed.status !== 'cancelled' ? (
             <StepProgress
@@ -201,63 +188,51 @@ export default function Tracking() {
           ) : null}
 
           <View style={styles.proRow}>
-            <Avatar initials={initials(pro.firstName, pro.lastName)} seed={pro.id} size={64} radius={18} />
-            <View style={styles.flex}>
-              <Text variant="h3" weight={800} numberOfLines={1}>
+            <ArchFrame width={50} height={60} seed={pro.id} initials={initials(pro.firstName, pro.lastName)} bottomRadius={12} fontSize={15} />
+            <View style={styles.proText}>
+              <Text variant="h3" numberOfLines={1}>
                 {name}
               </Text>
-              <View style={styles.inline}>
-                <Icon icon={Star} size={14} color="accent" fill="accent" strokeWidth={1.5} />
-                <Text variant="small" color="muted" numberOfLines={2} style={styles.shrink}>
-                  {l.rating(pro.rating)} · {l.tr(service?.name)}
-                </Text>
-              </View>
+              <Text variant="label" weight={500} color="muted" numberOfLines={1}>
+                ★ {l.rating(pro.rating)} · {pro.vehicle.model || l.tr(service?.name)}
+              </Text>
+              {pro.vehicle.plate.number ? <PlateBadge plate={pro.vehicle.plate} /> : null}
             </View>
-            {pro.vehicle.model ? (
-              <View style={styles.vehicle}>
-                <Text variant="label" color="muted" weight={500} numberOfLines={1}>
-                  {pro.vehicle.model} {l.tr(pro.vehicle.color)}
-                </Text>
-                {pro.vehicle.plate.number ? <PlateBadge plate={pro.vehicle.plate} /> : null}
+            {ongoing ? (
+              <View style={styles.actions}>
+                <IconButton icon={Phone} label={l.t('tracking.call')} variant="primary" size={44} onPress={() => void onCall()} />
+                <IconButton icon={ShareIcon} label={l.t('tracking.share')} variant="fill" size={44} onPress={onShare} />
+                <IconButton icon={MessageSquare} label={l.t('tracking.message')} variant="fill" size={44} onPress={() => showToast(l.t('common.comingSoon'))} />
               </View>
             ) : null}
           </View>
 
-          {ongoing ? (
-            <>
-              <View style={styles.actions}>
-                <ActionTile icon={Phone} label={l.t('tracking.call')} tone="primary" onPress={() => void onCall()} />
-                <ActionTile icon={MessageSquare} label={l.t('tracking.message')} tone="neutral" onPress={() => showToast(l.t('common.comingSoon'))} />
-                <ActionTile icon={ShareIcon} label={l.t('tracking.share')} tone="neutral" onPress={onShare} />
+          {ongoing && booking.securityCode ? (
+            <View style={styles.code} accessible accessibilityLabel={`${l.t('tracking.securityCode')}: ${booking.securityCode.split('').join(' ')}`}>
+              <View style={styles.flex}>
+                <Text variant="label" face="display" weight={700} color="white">
+                  {l.t('tracking.securityCode')}
+                </Text>
+                <Text variant="caption" weight={500} color="nightMuted" style={styles.codeHint}>
+                  {l.t('tracking.codeFor', { name: shortName })}
+                </Text>
               </View>
+              <View style={styles.digits}>
+                {booking.securityCode.split('').map((d, i) => (
+                  <Animated.View key={i} entering={starEntering(500 + i * 120)}>
+                    <StarTile size={40} color={zellige.saffron}>
+                      <Text variant="code" ltr color="onAccent">
+                        {d}
+                      </Text>
+                    </StarTile>
+                  </Animated.View>
+                ))}
+              </View>
+            </View>
+          ) : null}
 
-              {booking.securityCode ? (
-                <View
-                  style={styles.code}
-                  accessible
-                  accessibilityLabel={`${l.t('tracking.securityCode')}: ${booking.securityCode.split('').join(' ')}`}
-                >
-                  <View style={styles.codeIcon}>
-                    <Icon icon={ShieldCheck} size={22} color="success" />
-                  </View>
-                  <View style={styles.flex}>
-                    <Text variant="bodyStrong" weight={700}>
-                      {l.t('tracking.securityCode')}
-                    </Text>
-                    <Text variant="label" color="muted" weight={500}>
-                      {l.t('tracking.securityHint')}
-                    </Text>
-                  </View>
-                  <Text variant="code" ltr>
-                    {booking.securityCode}
-                  </Text>
-                </View>
-              ) : null}
-
-              {feed.status !== 'on_site' ? (
-                <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
-              ) : null}
-            </>
+          {ongoing && feed.status !== 'on_site' ? (
+            <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
           ) : null}
 
           {feed.status === 'cancelled' && booking.cancelledByPro ? (
@@ -274,40 +249,28 @@ export default function Tracking() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.fill },
+  root: { flex: 1, backgroundColor: colors.background },
   center: { alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
-  shrink: { flexShrink: 1 },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  top: { position: 'absolute', start: screenPadding - 4, end: screenPadding - 4, flexDirection: 'row', gap: space.md },
-  eta: {
+  top: { position: 'absolute', start: 16, end: 16, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm + 2 },
+  status: {
     flex: 1,
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    backgroundColor: colors.card,
-    borderRadius: radii.card,
-    paddingHorizontal: space.lg + 2,
-    paddingVertical: space.sm + 2,
-    ...shadows.md,
-  },
-  sheet: { paddingHorizontal: screenPadding, paddingTop: space.sm, gap: space.xl },
-  proRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  vehicle: { alignItems: 'flex-end', gap: space.xs, maxWidth: '42%' },
-  actions: { flexDirection: 'row', gap: space.md },
-  action: { flex: 1, height: 76, borderRadius: radii.input, alignItems: 'center', justifyContent: 'center', gap: space.xs },
-  actionPrimary: { backgroundColor: colors.primarySoft },
-  actionNeutral: { backgroundColor: colors.fill },
-  code: {
+    minHeight: 84,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    padding: space.lg,
-    borderRadius: radii.card,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.primary,
+    borderRadius: radii.cardLg,
+    paddingHorizontal: space.xl,
+    paddingVertical: space.md,
+    ...shadows.primary,
   },
-  codeIcon: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center' },
+  eta: { fontSize: 54, lineHeight: 58 },
+  sheet: { paddingHorizontal: 18, paddingTop: space.sm, gap: space.lg + 2 },
+  proRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm + 2 },
+  proText: { flex: 1, minWidth: 0, gap: 3, alignItems: 'flex-start' },
+  actions: { flexDirection: 'row', gap: 6 },
+  code: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.ink, borderRadius: radii.card + 2, padding: space.lg },
+  codeHint: { marginTop: 3 },
+  digits: { flexDirection: 'row', gap: 2, direction: 'ltr' },
 });

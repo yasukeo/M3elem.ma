@@ -11,7 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { baseMapProps } from '@/components/map/mapStyle';
 import { UserDot } from '@/components/map/Markers';
-import { Avatar, Button, Card, Divider, HList, Icon, IconButton, PressableScale, showToast, Text, TextField } from '@/components/ui';
+import { ArchFrame } from '@/components/brand/ArchFrame';
+import { Button, Card, Divider, HList, Icon, IconButton, PressableScale, showToast, Text, TextField } from '@/components/ui';
 import { useCreateBooking, usePro } from '@/data/queries';
 import type { NearbyPro } from '@/data/types';
 import { useIsRTL } from '@/i18n/direction';
@@ -239,7 +240,7 @@ export default function BookingFlow() {
               {l.t('booking.stepOf', { step: step + 1, total: STEPS })}
             </Text>
           </View>
-          <Avatar initials={initials(pro.firstName, pro.lastName)} seed={pro.id} size={44} radius={14} />
+          <ArchFrame width={44} height={54} seed={pro.id} initials={initials(pro.firstName, pro.lastName)} bottomRadius={10} fontSize={14} />
         </View>
         <View style={styles.progress} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: STEPS, now: step + 1 }}>
           {Array.from({ length: STEPS }, (_, i) => (
@@ -501,7 +502,7 @@ function ProLine({ pro }: { pro: NearbyPro }) {
   const l = useL10n();
   return (
     <View style={styles.proLine}>
-      <Avatar initials={initials(pro.firstName, pro.lastName)} seed={pro.id} size={48} radius={14} />
+      <ArchFrame width={48} height={58} seed={pro.id} initials={initials(pro.firstName, pro.lastName)} bottomRadius={12} fontSize={15} />
       <View style={styles.flex}>
         <Text variant="bodyStrong" weight={800}>
           {l.proName(pro)}
@@ -521,7 +522,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: screenPadding - 4, paddingTop: space.sm },
   headerText: { flex: 1 },
   progress: { flexDirection: 'row', gap: 6, paddingHorizontal: screenPadding, marginTop: space.md },
-  segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.borderStrong },
   segmentOn: { backgroundColor: colors.primary },
   scroll: { paddingHorizontal: screenPadding, paddingTop: space.xl, paddingBottom: space.xxxl },
   stepBody: { gap: space.lg },
@@ -531,33 +532,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.md,
     padding: space.lg,
-    borderRadius: radii.card,
+    borderRadius: radii.tile,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    minHeight: 72,
+    borderWidth: 2,
+    borderColor: colors.card,
+    minHeight: 76,
   },
   choiceOn: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
-  choiceIcon: { width: 44, height: 44, borderRadius: radii.sm, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  choiceIcon: { width: 46, height: 46, borderRadius: radii.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   choiceIconOn: { backgroundColor: colors.primary },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   photoHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.sm },
-  photo: { width: 96, height: 96, borderRadius: radii.button, overflow: 'hidden', backgroundColor: colors.fill },
+  photo: { width: 96, height: 96, borderRadius: radii.tile, overflow: 'hidden', backgroundColor: colors.fill },
   photoAdd: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryTint },
   photoRemove: { position: 'absolute', top: 6, end: 6 },
-  mapCard: { height: 150, borderRadius: radii.card, overflow: 'hidden', backgroundColor: colors.fill, ...shadows.sm },
+  mapCard: { height: 160, borderRadius: radii.card, overflow: 'hidden', backgroundColor: colors.fill, ...shadows.sm },
   locate: { alignSelf: 'flex-start' },
   schedule: { gap: space.lg },
   day: {
     width: 68,
     paddingVertical: space.md,
-    borderRadius: radii.button,
+    borderRadius: radii.tile,
     alignItems: 'center',
     gap: 2,
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
   },
   dayOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
@@ -565,17 +564,15 @@ const styles = StyleSheet.create({
     width: '23%',
     flexGrow: 1,
     height: 48,
-    borderRadius: radii.md,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
   },
   slotOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   summary: { padding: space.lg, gap: space.md },
   summaryRow: { gap: 2 },
   proLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  footer: { paddingHorizontal: screenPadding, paddingTop: space.md, paddingBottom: space.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
+  footer: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.sm, borderTopLeftRadius: radii.hero, borderTopRightRadius: radii.hero, backgroundColor: colors.card, ...shadows.dock },
 });

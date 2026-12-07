@@ -1,55 +1,81 @@
 /**
- * Color tokens. Screens must import from here — never hard-code hex values.
+ * "Zellige Pop" color tokens. Screens must import from here — never hard-code hex values.
+ * Cobalt from the Kasbah des Oudayas walls (Rabat), night ink, saffron lantern light,
+ * plus one zellige colour per trade (see `zellige` below).
  */
 export const colors = {
-  // Brand — Majorelle blue
-  primary: '#6050DC',
-  primaryPressed: '#4A3BC4',
-  primarySoft: '#EEEBFC',
-  primaryTint: '#F8F7FE',
+  // Brand — Oudaya cobalt
+  primary: '#2340F0',
+  primaryPressed: '#1A2FB8',
+  primarySoft: '#E8ECFF',
+  primaryTint: '#F3F5FF',
   onPrimary: '#FFFFFF',
+  onPrimaryMuted: 'rgba(255, 255, 255, 0.82)',
+  glass: 'rgba(255, 255, 255, 0.18)',
 
-  // Accent — saffron (emergency, stars). Always dark text on it.
-  accent: '#F2A516',
-  accentPressed: '#D98F0A',
-  accentSoft: '#FDF1D8',
-  onAccent: '#0F1222',
+  // Accent — saffron (urgency, stars, the step in progress). Always ink on it.
+  accent: '#FFB020',
+  accentPressed: '#E89A0A',
+  accentSoft: '#FFF3D6',
+  accentInk: '#B87700', // star glyphs on light backgrounds
+  onAccent: '#0B0F2E',
 
   // Neutrals
-  ink: '#0F1222',
-  inkPressed: '#262A3D',
-  muted: '#5B6175',
-  subtle: '#8A90A2',
-  border: '#E6E8F0',
-  borderStrong: '#D5D8E3',
-  background: '#F5F6FA',
+  ink: '#0B0F2E',
+  inkPressed: '#1E2350',
+  muted: '#555B78',
+  subtle: '#7B819C',
+  border: '#E4E8F2',
+  borderStrong: '#D7DCEA',
+  background: '#EEF1F8',
   card: '#FFFFFF',
-  fill: '#EEF0F5',
-  fillPressed: '#E2E5EE',
+  fill: '#F6F7FB',
+  fillPressed: '#E4E8F2',
   white: '#FFFFFF',
 
+  // Night theme (pro mode)
+  night: '#0B0F2E',
+  nightCard: '#161B45',
+  nightRaised: '#262B57',
+  nightMuted: '#A9AECB',
+
   // Status
-  success: '#0B7A52',
-  successSoft: '#E3F5EC',
-  online: '#12B76A',
-  danger: '#B42318',
-  dangerSoft: '#FDECEA',
+  success: '#04704F',
+  successSoft: '#D3F2E5',
+  successBright: '#5FE3B8',
+  online: '#00A67E',
+  danger: '#C4234A',
+  dangerSoft: '#FCDDE6',
 
   // Overlays
-  scrim: 'rgba(15, 18, 34, 0.45)',
+  scrim: 'rgba(11, 15, 46, 0.45)',
   onInkMuted: 'rgba(255, 255, 255, 0.78)',
-  primaryHalo: 'rgba(96, 80, 220, 0.18)',
+  primaryHalo: 'rgba(35, 64, 240, 0.12)',
+  primaryWave: 'rgba(35, 64, 240, 0.55)',
   patternOnPrimary: '#FFFFFF',
   patternOnInk: '#FFFFFF',
+  outlineOnPrimary: 'rgba(255, 255, 255, 0.3)',
+  outlineOnAccent: 'rgba(11, 15, 46, 0.12)',
 } as const;
 
-/** Soft tinted pairs for initials avatars & photo placeholders (bg + AA-contrast fg). */
+/** One tile colour per trade / shop type, keyed by category icon. Icons are white unless `ink`. */
+export const zellige = {
+  turquoise: '#12A5C9',
+  saffron: '#FFB020',
+  ink: '#0B0F2E',
+  rose: '#F2557A',
+  mint: '#00A67E',
+  cedar: '#C77B30',
+  cobalt: '#2340F0',
+} as const;
+
+/** Soft tinted pairs for arch portraits & initials (bg + AA-contrast fg). */
 export const tints = [
-  { bg: '#FDEBC8', fg: '#7A4A00' }, // saffron
-  { bg: '#DDF3E8', fg: '#0B5E40' }, // mint
-  { bg: '#E3E4FB', fg: '#3B33A8' }, // majorelle
-  { bg: '#FBE3E3', fg: '#9B1C1C' }, // rose
-  { bg: '#DCEEFB', fg: '#0E4F7A' }, // sky
+  { bg: '#CFEFF7', fg: '#08607A' }, // turquoise
+  { bg: '#FFE9BF', fg: '#7A4A00' }, // saffron
+  { bg: '#FCDDE6', fg: '#9B1C47' }, // rose
+  { bg: '#D3F2E5', fg: '#04704F' }, // mint
+  { bg: '#E0E5FF', fg: '#1A2FB8' }, // cobalt
 ] as const;
 
 export type Tint = (typeof tints)[number];
@@ -62,12 +88,12 @@ export function tintFor(seed: string): Tint {
 
 /** Light, low-noise basemap palette (Android/Google). */
 export const mapColors = {
-  land: '#EEF0F5',
+  land: '#E4E8F2',
   road: '#FFFFFF',
-  roadStroke: '#E2E5EE',
-  water: '#D6E4F5',
-  park: '#DDF0E1',
-  label: '#8A90A2',
+  roadStroke: '#D7DCEA',
+  water: '#C9D9F2',
+  park: '#D3ECDC',
+  label: '#7B819C',
 } as const;
 
 export type ColorToken = keyof typeof colors;

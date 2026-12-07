@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ChevronLeft, Search, SearchX, SlidersHorizontal } from 'lucide-react-native';
+import { ChevronLeft, SearchX, SlidersHorizontal } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
@@ -9,7 +9,8 @@ import { BottomSheet, BottomSheetFlatList, type BottomSheetRef } from '@/compone
 import { baseMapProps } from '@/components/map/mapStyle';
 import { ProPin, UserDot } from '@/components/map/Markers';
 import { ProListItem } from '@/components/ProCard';
-import { EmptyState, FilterChip, HList, Icon, IconButton, Text } from '@/components/ui';
+import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
+import { EmptyState, FilterChip, HList, Icon, IconButton, PressableScale, Text } from '@/components/ui';
 import { useNearbyPros } from '@/data/queries';
 import type { NearbyPro, ProFilters } from '@/data/types';
 import { useL10n } from '@/i18n/useL10n';
@@ -114,7 +115,8 @@ export function MapResults({
         onPress={() => setSelectedId(null)}
         mapPadding={{ top: insets.top + 64, right: 0, bottom: 0, left: 0 }}
       >
-        <Marker coordinate={user} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false} zIndex={1}>
+        {/* The waves animate inside the marker, so it must keep tracking view changes on Android. */}
+        <Marker coordinate={user} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges zIndex={1}>
           <UserDot />
         </Marker>
         {pros.map((p) => (
@@ -138,7 +140,7 @@ export function MapResults({
       {/* Floating top bar */}
       <View style={[styles.topBar, { top: insets.top + space.sm }]} pointerEvents="box-none">
         {showBack ? (
-          <IconButton icon={ChevronLeft} label={l.t('common.back')} directional size={52} onPress={() => router.back()} />
+          <IconButton icon={ChevronLeft} label={l.t('common.back')} directional size={54} onPress={() => router.back()} />
         ) : null}
         <Pressable
           style={styles.searchPill}
@@ -146,22 +148,25 @@ export function MapResults({
           accessibilityRole="search"
           accessibilityLabel={`${searchLabel}, ${l.areaLabel(areaKey)}`}
         >
-          <Icon icon={Search} size={20} color="muted" />
-          <Text variant="bodyStrong" weight={700} numberOfLines={1} style={styles.shrink}>
-            {searchLabel}
-          </Text>
-          <Text variant="small" color="muted" numberOfLines={1} style={styles.shrinkMore}>
-            · {l.areaLabel(areaKey)}
-          </Text>
+          <View style={styles.pillText}>
+            <Text variant="label" face="display" weight={700} numberOfLines={1}>
+              {searchLabel}
+            </Text>
+            <Text variant="caption" weight={500} color="muted" numberOfLines={1}>
+              {l.areaLabel(areaKey)}
+            </Text>
+          </View>
+          <PressableScale onPress={() => sheetRef.current?.snapToIndex(1)} accessibilityLabel={l.t('home.filters')} scaleTo={0.9} style={styles.pillFilter}>
+            <Icon icon={SlidersHorizontal} size={17} color="white" strokeWidth={2.4} />
+          </PressableScale>
         </Pressable>
-        <IconButton icon={SlidersHorizontal} label={l.t('home.filters')} variant="dark" size={52} onPress={() => sheetRef.current?.snapToIndex(1)} />
       </View>
 
-      <BottomSheet ref={sheetRef} index={0} snapPoints={['44%', '88%']} topInset={insets.top + 72}>
+      <BottomSheet ref={sheetRef} index={0} snapPoints={['46%', '88%']} topInset={insets.top + 72}>
         <BottomSheetFlatList
           data={list}
           keyExtractor={(p: NearbyPro) => p.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: showBack ? space.huge : TAB_BAR_SPACE }]}
           ItemSeparatorComponent={Separator}
           ListHeaderComponent={
             <View style={styles.sheetHeader}>
@@ -223,21 +228,22 @@ const styles = StyleSheet.create({
   },
   searchPill: {
     flex: 1,
-    height: 52,
+    height: 54,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingHorizontal: space.lg,
+    paddingStart: space.lg + 2,
+    paddingEnd: 6,
     backgroundColor: colors.card,
     borderRadius: radii.pill,
     ...shadows.md,
   },
-  shrink: { flexShrink: 0, maxWidth: '55%' },
-  shrinkMore: { flexShrink: 1 },
+  pillText: { flex: 1, minWidth: 0 },
+  pillFilter: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   sheetHeader: { paddingTop: space.xs, paddingBottom: space.lg, gap: space.lg },
   headerText: { paddingHorizontal: screenPadding, gap: 2 },
   chips: { paddingVertical: 2 },
-  listContent: { paddingBottom: space.huge },
-  itemWrap: { paddingHorizontal: screenPadding },
+  listContent: {},
+  itemWrap: { paddingHorizontal: 16 },
   sep: { height: space.md },
 });

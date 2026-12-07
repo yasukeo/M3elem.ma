@@ -3,6 +3,8 @@ import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, RotateCcw, User, t
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StarTile } from '@/components/brand/StarTile';
+import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
 import { LanguageOption } from '@/components/LanguageOption';
 import { Button, Card, Divider, Icon, PressableScale, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
@@ -62,9 +64,9 @@ export default function Profile() {
         </Text>
 
         <Card style={styles.guest}>
-          <View style={styles.guestAvatar}>
-            <Icon icon={User} size={28} color="primary" />
-          </View>
+          <StarTile size={60} color={colors.primary}>
+            <Icon icon={User} size={26} color="white" />
+          </StarTile>
           <View style={styles.flex}>
             {auth.status === 'signedIn' && auth.phone ? (
               <Text variant="small" color="muted">
@@ -89,7 +91,7 @@ export default function Profile() {
         )}
 
         <View>
-          <Text variant="label" color="muted" style={styles.sectionLabel}>
+          <Text variant="h2" style={styles.sectionLabel}>
             {l.t('profile.language')}
           </Text>
           <View style={styles.grid} accessibilityRole="radiogroup">
@@ -139,12 +141,11 @@ export default function Profile() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  scroll: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.huge, gap: space.xl },
+  scroll: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: TAB_BAR_SPACE, gap: space.xl },
   guest: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg },
-  guestAvatar: { width: 60, height: 60, borderRadius: radii.input, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   sectionLabel: { marginBottom: space.md },
   grid: { gap: space.md },
   gridRow: { flexDirection: 'row', gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 64 },
-  rowIcon: { width: 40, height: 40, borderRadius: radii.sm, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 42, height: 42, borderRadius: radii.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });

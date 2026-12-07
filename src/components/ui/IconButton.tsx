@@ -1,19 +1,23 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radii, shadows, type ColorToken } from '@/theme';
+import { colors, shadows, type ColorToken } from '@/theme';
 
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 
-type Variant = 'surface' | 'primary' | 'dark' | 'outline' | 'soft';
+type Variant = 'surface' | 'primary' | 'dark' | 'outline' | 'soft' | 'glass' | 'fill' | 'nightCard';
 
 const palette: Record<Variant, { bg: ColorToken; fg: ColorToken; border?: ColorToken; shadow?: ViewStyle }> = {
   surface: { bg: 'card', fg: 'ink', shadow: shadows.md },
   primary: { bg: 'primary', fg: 'onPrimary', shadow: shadows.primary },
   dark: { bg: 'ink', fg: 'white', shadow: shadows.md },
-  outline: { bg: 'card', fg: 'ink', border: 'border' },
+  outline: { bg: 'card', fg: 'ink', border: 'borderStrong' },
   soft: { bg: 'primarySoft', fg: 'primary' },
+  /** On cobalt heroes: translucent white. */
+  glass: { bg: 'glass', fg: 'white' },
+  fill: { bg: 'background', fg: 'ink' },
+  nightCard: { bg: 'nightCard', fg: 'white' },
 };
 
 export type IconButtonProps = {
@@ -56,7 +60,7 @@ export function IconButton({
         {
           width: size,
           height: size,
-          borderRadius: shape === 'circle' ? size / 2 : radii.button,
+          borderRadius: shape === 'circle' ? size / 2 : Math.round(size * 0.32),
           backgroundColor: colors[p.bg],
           borderWidth: p.border ? 1 : 0,
           borderColor: p.border ? colors[p.border] : undefined,
@@ -80,7 +84,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 3,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.danger,
     borderWidth: 1.5,
     borderColor: colors.card,
   },

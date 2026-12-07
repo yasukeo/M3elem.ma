@@ -1,65 +1,66 @@
-import { Check } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { colors, space } from '@/theme';
+import { StarTile } from '@/components/brand/StarTile';
+import { colors, zellige } from '@/theme';
 
-import { Icon, Text } from './ui';
+import { Text } from './ui';
 
-const DOT = 30;
+const STAR = 38;
 
-/** Confirmée → En route → Sur place → Terminée */
+/** Confirmée → En route → Sur place → Terminée, as zellige stars: done = cobalt, now = saffron (beating), next = outlined. */
 export function StepProgress({ steps, current }: { steps: string[]; current: number }) {
+  const progress = useSharedValue(0);
+  const share = steps.length > 1 ? Math.min(1, current / (steps.length - 1)) : 0;
+
+  useEffect(() => {
+    progress.set(withTiming(share, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [share, progress]);
+  const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+
   return (
-    <View style={styles.wrap} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length - 1, now: current, text: steps[current] }}>
-      <View style={styles.track}>
-        {steps.map((_, i) => {
-          const done = i < current;
-          const active = i === current;
-          return (
-            <View key={i} style={[styles.cell, i === steps.length - 1 && styles.last]}>
-              <View style={[styles.dot, done ? styles.dotDone : active ? styles.dotActive : styles.dotTodo]}>
-                {done ? <Icon icon={Check} size={16} color="white" strokeWidth={3} /> : null}
-                {active ? <View style={styles.inner} /> : null}
-              </View>
-              {i < steps.length - 1 ? <View style={[styles.line, done ? styles.lineDone : styles.lineTodo]} /> : null}
-            </View>
-          );
-        })}
-      </View>
-      <View style={styles.labels}>
+    <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length - 1, now: current, text: steps[current] }}>
+      <View style={styles.row}>
+        {/* Track from the first star's centre to the last one's */}
+        <View style={[styles.track, { start: `${50 / steps.length}%`, end: `${50 / steps.length}%` }]}>
+          <Animated.View style={[styles.fill, fill]} />
+        </View>
         {steps.map((label, i) => (
-          <Text
-            key={label}
-            variant="label"
-            weight={i === current ? 700 : 500}
-            color={i === current ? 'primary' : i < current ? 'ink' : 'muted'}
-            align="center"
-            numberOfLines={1}
-            style={styles.label}
-          >
-            {label}
-          </Text>
+          <View key={label} style={styles.cell}>
+            {i === current ? <BeatingStar /> : <StarTile size={STAR} color={i < current ? zellige.cobalt : colors.white} outline={i > current ? colors.borderStrong : undefined} />}
+            <Text
+              variant="caption"
+              weight={i === current ? 800 : i < current ? 600 : 500}
+              color={i <= current ? 'ink' : 'subtle'}
+              align="center"
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+          </View>
         ))}
       </View>
     </View>
   );
 }
 
+function BeatingStar() {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.set(withRepeat(withTiming(1, { duration: 800, easing: Easing.inOut(Easing.sin) }), -1, true));
+  }, [t]);
+  const beat = useAnimatedStyle(() => ({ transform: [{ scale: 1 + t.value * 0.12 }] }));
+  return (
+    <Animated.View style={beat}>
+      <StarTile size={STAR} color={zellige.saffron} />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { gap: space.sm },
-  // Dots sit at the centre of equal columns so they line up with their labels.
-  track: { flexDirection: 'row', alignItems: 'center' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  last: {},
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  dotDone: { backgroundColor: colors.primary },
-  dotActive: { backgroundColor: colors.card, borderWidth: 3, borderColor: colors.primary },
-  dotTodo: { backgroundColor: colors.card, borderWidth: 2.5, borderColor: colors.borderStrong },
-  inner: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
-  // From this dot's centre to the next one's (one column width), mirrored in RTL via `start`.
-  line: { position: 'absolute', height: 3, start: '50%', width: '100%', borderRadius: 2 },
-  lineDone: { backgroundColor: colors.primary },
-  lineTodo: { backgroundColor: colors.border },
-  labels: { flexDirection: 'row' },
-  label: { flex: 1 },
+  row: { flexDirection: 'row' },
+  cell: { flex: 1, alignItems: 'center', gap: 6 },
+  track: { position: 'absolute', top: STAR / 2 - 2, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  fill: { height: 4, borderRadius: 2, backgroundColor: colors.primary },
 });

@@ -27,19 +27,21 @@
     "chipMechanicSub": "4,9 · 212 avis",
     "chipArchitectSub": "Devis sous 24 h",
     "title": "Tous les pros de votre ville, dans votre poche.",
-    "subtitle": "Plombier, mécanicien, architecte… trouvez, comparez et réservez en quelques secondes.",
+    "subtitle": "Plombiers, électriciens, architectes… vérifiés et notés, à deux pas de chez vous.",
     "chooseLanguage": "Choisissez votre langue",
     "start": "Commencer",
-    "haveAccount": "Déjà un compte ?",
+    "haveAccount": "J’ai déjà un compte ·",
     "signIn": "Se connecter",
-    "restarting": "Application de la mise en page…"
+    "restarting": "Application de la mise en page…",
+    "titleLead": "Votre ville a des ",
+    "titleAccent": "mains en or."
   },
   "home": {
     "yourLocation": "Votre position",
     "changeLocation": "Changer de quartier",
     "notifications": "Notifications",
-    "title": "De quoi avez-vous besoin aujourd'hui ?",
-    "searchPlaceholder": "Plombier, peintre, pièces auto…",
+    "title": "Qu’est-ce qu’on répare aujourd’hui ?",
+    "searchPlaceholder": "Fuite, prise, serrure, peinture…",
     "filters": "Filtres",
     "segmentServices": "Services",
     "segmentShops": "Produits & commerces",
@@ -47,9 +49,10 @@
     "emergencyBadge": "URGENCE 24/7",
     "emergencyTitle": "Fuite, panne, porte claquée ?",
     "emergencyBody": "Un pro vérifié envoyé chez vous au plus vite, jour et nuit.",
-    "emergencyCta": "Demander un pro",
-    "nearby": "Près de chez vous",
-    "shopsSoon": "Les commerces de votre quartier arrivent très bientôt sur {{app}}."
+    "emergencyCta": "Un pro, vite",
+    "nearby": "Les mieux notés autour",
+    "shopsSoon": "Les commerces de votre quartier arrivent très bientôt sur {{app}}.",
+    "youAreIn": "Vous êtes à"
   },
   "categories": {
     "title": "Toutes les catégories",
@@ -74,7 +77,10 @@
     "emptyBody": "Essayez de retirer un filtre ou d'élargir la zone de recherche.",
     "resetFilters": "Réinitialiser les filtres",
     "resultsCount_one": "{{count}} résultat",
-    "resultsCount_other": "{{count}} résultats"
+    "resultsCount_other": "{{count}} résultats",
+    "titleCount": "{{count}} pros à moins de 2 km",
+    "nearest": "Plus proches",
+    "cheapest": "Moins chers"
   },
   "pro": {
     "years_one": "{{count}} an",
@@ -104,7 +110,13 @@
     "unfavorite": "Retirer des favoris",
     "shareMessage": "{{name}}, {{trade}} à {{area}}, sur {{app}} : {{url}}",
     "notFound": "Ce profil n'est plus disponible.",
-    "freeTravel": "Offerts"
+    "freeTravel": "Offerts",
+    "bookShort": "Réserver",
+    "fromPrice": "Dès {{price}}",
+    "online": "En ligne",
+    "clientsSay": "Ce qu’en disent les clients",
+    "theirServices": "Ses services",
+    "trade": "de métier"
   },
   "time": {
     "today": "aujourd'hui",
@@ -152,7 +164,10 @@
     "pendingSub": "{{name}} va répondre à votre demande",
     "declinedTitle": "{{name}} n’est pas disponible",
     "declinedSub": "Choisissez un autre pro, ça ne prend qu’une minute.",
-    "findAnother": "Trouver un autre pro"
+    "findAnother": "Trouver un autre pro",
+    "arrivesAt": "{{name}} arrive vers {{time}}",
+    "minUnit": "min",
+    "codeFor": "À donner à {{name}} à son arrivée"
   },
   "bookings": {
     "title": "Réservations",
@@ -350,6 +365,13 @@
     "myListing": "Ma fiche",
     "viewListing": "Voir ma fiche publique",
     "verified": "Vérifié",
-    "unverified": "En cours de vérification"
+    "unverified": "En cours de vérification",
+    "hello": "Salam, {{name}}",
+    "earnedMonth": "Gagné ce mois-ci",
+    "availableTitle": "Je suis disponible",
+    "pausedTitle": "En pause",
+    "availableSubV2": "Les clients proches vous voient",
+    "pausedSub": "Vous ne recevez plus de demandes",
+    "weekdays": "L,M,M,J,V,S,D"
   }
 }

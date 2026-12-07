@@ -2,14 +2,18 @@ import { router } from 'expo-router';
 import { Star, Wallet } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { StarTile } from '@/components/brand/StarTile';
+import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
 
 import { EmptyState, Icon, Text } from '@/components/ui';
 import { useMyPro, usePro, useProBookings } from '@/data/queries';
 import type { Booking } from '@/data/types';
 import { JobCard } from '@/features/pro/JobCard';
 import { useL10n } from '@/i18n/useL10n';
-import { colors, radii, screenPadding, space } from '@/theme';
+import { colors, radii, space, zellige } from '@/theme';
 
 const amountOf = (b: Booking) => b.finalPrice ?? (b.priceEstimate ?? 0) + b.travelFee;
 
@@ -52,55 +56,62 @@ export default function ProEarnings() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="title" color="white" accessibilityRole="header">
           {l.t('proMode.earningsTitle')}
         </Text>
 
-        <View style={styles.hero}>
-          <Text variant="label" color="onInkMuted">
+        <Animated.View entering={FadeInDown.duration(600)} style={styles.hero}>
+          <View style={styles.heroStar} pointerEvents="none">
+            <StarTile size={150} color={colors.glass} spin />
+          </View>
+          <Text variant="label" weight={500} color="onPrimaryMuted">
             {l.t('proMode.month')}
           </Text>
-          <Text variant="display" color="white" style={styles.heroAmount}>
+          <Text variant="bigNumber" color="white">
             {l.price(stats.month.amount)}
           </Text>
-          <Text variant="small" color="onInkMuted">
+          <Text variant="label" weight={600} color="onPrimaryMuted">
             {l.t('proMode.jobs', { count: stats.month.count })}
           </Text>
-        </View>
+        </Animated.View>
 
-        <View style={styles.grid}>
+        <Animated.View entering={FadeInDown.delay(90).duration(600)} style={styles.grid}>
           <View style={styles.tile}>
-            <Text variant="label" color="muted">
+            <Text variant="label" weight={500} color="nightMuted">
               {l.t('proMode.week')}
             </Text>
-            <Text variant="stat">{l.price(stats.week.amount)}</Text>
-            <Text variant="label" color="muted" weight={500}>
+            <Text variant="stat" color="white">
+              {l.price(stats.week.amount)}
+            </Text>
+            <Text variant="label" color="nightMuted" weight={500}>
               {l.t('proMode.jobs', { count: stats.week.count })}
             </Text>
           </View>
           <View style={styles.tile}>
-            <Text variant="label" color="muted">
+            <Text variant="label" weight={500} color="nightMuted">
               {l.t('proMode.total')}
             </Text>
-            <Text variant="stat">{l.price(stats.total.amount)}</Text>
+            <Text variant="stat" color="white">
+              {l.price(stats.total.amount)}
+            </Text>
             <View style={styles.inline}>
               <Icon icon={Star} size={14} color="accent" fill="accent" strokeWidth={1.5} />
-              <Text variant="label" color="muted" weight={500}>
+              <Text variant="label" color="nightMuted" weight={500}>
                 {myPro.reviewsCount ? `${l.rating(myPro.rating)} · ${l.t('pro.reviews', { count: myPro.reviewsCount })}` : l.t('proMode.jobs', { count: stats.total.count })}
               </Text>
             </View>
           </View>
-        </View>
+        </Animated.View>
 
-        <Text variant="label" color="muted" weight={500}>
+        <Text variant="label" color="nightMuted" weight={500}>
           {l.t('proMode.earningsNote')}
         </Text>
 
-        <Text variant="h2" style={styles.recent}>
+        <Text variant="h2" color="white" style={styles.recent}>
           {l.t('proMode.recent')}
         </Text>
         {stats.done.length === 0 ? (
-          <EmptyState icon={Wallet} title={l.t('proMode.earningsTitle')} body={l.t('proMode.earningsEmpty')} />
+          <EmptyState tone="night" icon={Wallet} title={l.t('proMode.earningsTitle')} body={l.t('proMode.earningsEmpty')} />
         ) : (
           <View style={styles.list}>
             {stats.done.slice(0, 20).map((b) => (
@@ -114,12 +125,12 @@ export default function ProEarnings() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.huge, gap: space.lg },
-  hero: { backgroundColor: colors.ink, borderRadius: radii.cardLg, padding: space.xxl, gap: space.xs },
-  heroAmount: { fontSize: 34, lineHeight: 40 },
+  safe: { flex: 1, backgroundColor: colors.night },
+  content: { paddingHorizontal: 18, paddingTop: space.lg, paddingBottom: TAB_BAR_SPACE, gap: space.lg },
+  hero: { backgroundColor: zellige.cobalt, borderRadius: radii.hero, padding: space.xxl, gap: space.xs, overflow: 'hidden' },
+  heroStar: { position: 'absolute', end: -36, top: -30 },
   grid: { flexDirection: 'row', gap: space.md },
-  tile: { flex: 1, backgroundColor: colors.card, borderRadius: radii.card, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: 2 },
+  tile: { flex: 1, backgroundColor: colors.nightCard, borderRadius: radii.card, padding: space.lg, gap: 2 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   recent: { marginTop: space.md },
   list: { gap: space.md },

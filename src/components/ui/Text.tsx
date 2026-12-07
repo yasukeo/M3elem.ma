@@ -9,11 +9,12 @@ import {
   hasArabic,
   variants,
   type ColorToken,
+  type FontRole,
   type FontWeight,
   type TextVariant,
 } from '@/theme';
 
-export type TextProps = RNTextProps & {
+export type TextProps = Omit<RNTextProps, 'role'> & {
   variant?: TextVariant;
   color?: ColorToken;
   weight?: FontWeight;
@@ -21,6 +22,8 @@ export type TextProps = RNTextProps & {
   uppercase?: boolean;
   /** LTR content (phone / plate numbers, logo): LTR writing direction and the Latin face. */
   ltr?: boolean;
+  /** Override the variant's face: 'display' = Unbounded, 'body' = Onest (Arabic always Readex Pro). */
+  face?: FontRole;
 };
 
 function plainText(node: ReactNode): string {
@@ -33,7 +36,7 @@ function plainText(node: ReactNode): string {
 }
 
 /**
- * The only Text the app uses. Picks Plus Jakarta Sans or IBM Plex Sans Arabic
+ * The only Text the app uses. Picks Unbounded / Onest, or Readex Pro for Arabic
  * (per UI language *and* per string, so "العربية" renders right inside a French UI),
  * keeps Arabic un-letter-spaced, and aligns to the logical start in both RTL modes.
  */
@@ -44,6 +47,7 @@ export function Text({
   align = 'auto',
   uppercase,
   ltr,
+  face,
   style,
   children,
   ...rest
@@ -72,7 +76,7 @@ export function Text({
       {...rest}
       style={[
         {
-          fontFamily: fontFamily(arabic ? 'arabic' : 'latin', w),
+          fontFamily: fontFamily(arabic ? 'arabic' : 'latin', w, face ?? spec.role),
           fontSize: spec.size,
           lineHeight: Math.round(spec.lineHeight * (arabic ? ARABIC_LINE_HEIGHT_SCALE : 1)),
           letterSpacing: arabic ? 0 : spec.tracking,

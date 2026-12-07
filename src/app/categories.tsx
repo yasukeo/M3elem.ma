@@ -51,11 +51,11 @@ export default function Categories() {
               {g.title}
             </Text>
             <View style={styles.grid}>
-              {g.items.map((c) => {
+              {g.items.map((c, i) => {
                 const count = pros.filter((p) => p.categorySlug === c.slug).length;
                 return (
                   <View key={c.slug} style={{ width: tileWidth }}>
-                    <CategoryTile width={tileWidth} label={l.tr(c.name)} icon={c.icon} onPress={() => open(c)} />
+                    <CategoryTile width={tileWidth} index={i} label={l.tr(c.name)} icon={c.icon} onPress={() => open(c)} />
                     {c.type === 'service' && !isLiveBackend ? (
                       <Text variant="caption" color="muted" weight={500} align="center">
                         {l.t('categories.prosCount', { count })}

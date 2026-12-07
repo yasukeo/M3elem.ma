@@ -1,27 +1,30 @@
 import { router } from 'expo-router';
 import { BadgeCheck, ChevronRight, Eye, LogOut, Repeat, ShieldAlert, Star, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Avatar, Card, Divider, Icon, PressableScale, Tag, Text } from '@/components/ui';
+import { ArchFrame } from '@/components/brand/ArchFrame';
+import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
+import { Icon, PressableScale, Tag, Text } from '@/components/ui';
 import { useMyPro } from '@/data/queries';
 import { useL10n } from '@/i18n/useL10n';
 import { initials } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
 import { signOut, useAuth } from '@/stores/auth';
 import { saveSettings } from '@/stores/settings';
-import { colors, radii, screenPadding, space } from '@/theme';
+import { colors, radii, space } from '@/theme';
 
 function Row({ icon, label, onPress, danger }: { icon: LucideIcon; label: string; onPress: () => void; danger?: boolean }) {
   return (
     <PressableScale onPress={onPress} scaleTo={0.99} style={styles.row} accessibilityLabel={label}>
       <View style={[styles.rowIcon, danger && styles.rowIconDanger]}>
-        <Icon icon={icon} size={20} color={danger ? 'danger' : 'primary'} />
+        <Icon icon={icon} size={20} color={danger ? 'danger' : 'white'} />
       </View>
-      <Text variant="bodyStrong" weight={600} color={danger ? 'danger' : 'ink'} style={styles.flex} numberOfLines={1}>
+      <Text variant="bodyStrong" weight={600} color={danger ? 'dangerSoft' : 'white'} style={styles.flex} numberOfLines={1}>
         {label}
       </Text>
-      {danger ? null : <Icon icon={ChevronRight} size={20} color="muted" directional />}
+      {danger ? null : <Icon icon={ChevronRight} size={20} color="nightMuted" directional />}
     </PressableScale>
   );
 }
@@ -40,40 +43,40 @@ export default function ProAccount() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="title" accessibilityRole="header">
+        <Text variant="title" color="white" accessibilityRole="header">
           {l.t('proMode.accountTitle')}
         </Text>
 
-        <Card style={styles.listing}>
-          <Avatar initials={initials(myPro.firstName, myPro.lastName)} seed={myPro.id} size={64} radius={18} />
+        <Animated.View entering={FadeInDown.duration(600)} style={styles.listing}>
+          <ArchFrame width={72} height={88} seed={myPro.id} initials={initials(myPro.firstName, myPro.lastName)} bottomRadius={18} fontSize={22} />
           <View style={styles.flex}>
-            <Text variant="h3" weight={800}>
+            <Text variant="h2" color="white" numberOfLines={1}>
               {myPro.firstName} {myPro.lastName}
             </Text>
-            <Text variant="small" color="muted">
+            <Text variant="small" color="nightMuted" numberOfLines={1}>
               {l.categoryName(myPro.categorySlug)} · {l.areaLabel(myPro.areaKey)}
             </Text>
             <View style={styles.tags}>
               {myPro.verified ? (
                 <Tag label={l.t('proMode.verified')} tone="primary" icon={BadgeCheck} size="sm" />
               ) : (
-                <Tag label={l.t('proMode.unverified')} tone="outline" icon={ShieldAlert} size="sm" />
+                <Tag label={l.t('proMode.unverified')} tone="night" icon={ShieldAlert} size="sm" />
               )}
-              {myPro.reviewsCount ? <Tag label={`${l.rating(myPro.rating)} ★`} tone="neutral" icon={Star} size="sm" /> : null}
+              {myPro.reviewsCount ? <Tag label={l.rating(myPro.rating)} tone="accent" icon={Star} size="sm" /> : null}
             </View>
           </View>
-        </Card>
+        </Animated.View>
         {phone ? (
-          <Text variant="label" color="muted" weight={500}>
+          <Text variant="label" color="nightMuted" weight={500}>
             {l.t('auth.signedInAs', { phone: formatPhone(phone) })}
           </Text>
         ) : null}
 
-        <Card>
+        <Animated.View entering={FadeInDown.delay(90).duration(600)} style={styles.group}>
           <Row icon={Eye} label={l.t('proMode.viewListing')} onPress={() => router.push({ pathname: '/pro/[id]', params: { id: myPro.id } })} />
-          <Divider inset={68} />
+          <View style={styles.divider} />
           <Row icon={Repeat} label={l.t('proMode.toClient')} onPress={() => void toClient()} />
-          <Divider inset={68} />
+          <View style={styles.divider} />
           <Row
             icon={LogOut}
             label={l.t('auth.signOut')}
@@ -84,19 +87,21 @@ export default function ProAccount() {
               router.replace('/(tabs)');
             }}
           />
-        </Card>
+        </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1, backgroundColor: colors.night },
   flex: { flex: 1, gap: 2 },
-  content: { paddingHorizontal: screenPadding, paddingTop: space.lg, paddingBottom: space.huge, gap: space.xl },
-  listing: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg },
+  content: { paddingHorizontal: 18, paddingTop: space.lg, paddingBottom: TAB_BAR_SPACE, gap: space.xl },
+  listing: { flexDirection: 'row', alignItems: 'center', gap: space.lg, padding: space.lg, backgroundColor: colors.nightCard, borderRadius: radii.cardLg },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 64 },
-  rowIcon: { width: 40, height: 40, borderRadius: radii.sm, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  group: { backgroundColor: colors.nightCard, borderRadius: radii.card, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, minHeight: 66 },
+  rowIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.nightRaised, alignItems: 'center', justifyContent: 'center' },
   rowIconDanger: { backgroundColor: colors.dangerSoft },
+  divider: { height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.nightRaised, marginStart: 70 },
 });

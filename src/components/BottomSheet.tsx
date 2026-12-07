@@ -2,7 +2,7 @@ import GorhomSheet, { type BottomSheetProps } from '@gorhom/bottom-sheet';
 import { forwardRef, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { colors, shadows } from '@/theme';
+import { colors, radii, shadows } from '@/theme';
 
 export { BottomSheetFlatList, BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
 export type BottomSheetRef = GorhomSheet;
@@ -26,7 +26,7 @@ export const BottomSheet = forwardRef<GorhomSheet, Omit<BottomSheetProps, 'child
 );
 
 const styles = StyleSheet.create({
-  sheet: { ...shadows.lg, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-  background: { backgroundColor: colors.card, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
+  sheet: { ...shadows.lg, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet },
+  background: { backgroundColor: colors.card, borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet },
   handle: { backgroundColor: colors.borderStrong, width: 44, height: 5 },
 });

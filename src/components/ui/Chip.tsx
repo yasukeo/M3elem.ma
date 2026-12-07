@@ -32,14 +32,14 @@ export function FilterChip({
     >
       {dot ? <View style={[styles.dot, { backgroundColor: colors[dot] }]} /> : null}
       {icon ? <Icon icon={icon} size={16} color={selected ? 'white' : 'ink'} /> : null}
-      <Text variant="smallStrong" color={selected ? 'white' : 'ink'} numberOfLines={1}>
+      <Text variant="smallStrong" weight={700} color={selected ? 'white' : 'ink'} numberOfLines={1}>
         {label}
       </Text>
     </PressableScale>
   );
 }
 
-type Tone = 'success' | 'primary' | 'neutral' | 'outline' | 'accent';
+type Tone = 'success' | 'primary' | 'neutral' | 'outline' | 'accent' | 'night';
 
 const tones: Record<Tone, { bg: ColorToken; fg: ColorToken; border?: ColorToken }> = {
   success: { bg: 'successSoft', fg: 'success' },
@@ -47,6 +47,7 @@ const tones: Record<Tone, { bg: ColorToken; fg: ColorToken; border?: ColorToken 
   neutral: { bg: 'fill', fg: 'ink' },
   outline: { bg: 'card', fg: 'ink', border: 'border' },
   accent: { bg: 'accent', fg: 'onAccent' },
+  night: { bg: 'nightRaised', fg: 'white' },
 };
 
 /** Static tag / badge pill ("Disponible aujourd'hui", "Dispo", "URGENCE 24/7"). */
@@ -94,7 +95,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   filterOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  filterOff: { backgroundColor: colors.card, borderColor: colors.border },
+  filterOff: { backgroundColor: colors.background, borderColor: colors.background },
   dot: { width: 8, height: 8, borderRadius: 4 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, alignSelf: 'flex-start' },
   tagSm: { paddingHorizontal: 10, paddingVertical: 4 },
