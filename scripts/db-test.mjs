@@ -72,6 +72,7 @@ await check('anon: nearby all within 30 km (26)', `select count(*)::int n from p
 await check('anon: pros_public has lat/lng + price_from', `select lat, lng, price_from, rating_avg::float r from public.pros_public where slug = 'karim-benali'`, (r) => Math.abs(r[0].lat - 34.0045) < 1e-6 && r[0].price_from === 150 && r[0].r === 4.9);
 await check('anon: pros.phone is private', `select phone from public.pros limit 1`, (e) => e instanceof Error);
 await check('anon: cannot create booking', `select public.create_booking(${KARIM}, md5('karim-benali:fuite')::uuid, 'x', 33.99, -6.85)`, (e) => e instanceof Error);
+await check('seed: reviews match the app mock rule', `select author_display_name a, service_id = md5('karim-benali:fuite')::uuid same_service from public.reviews where id = md5('karim-benali:r0')::uuid`, (r) => r[0].a === 'Sara E.' && r[0].same_service === true);
 await check('anon: reviews readable', `select count(*)::int n from public.reviews`, (r) => r[0].n === 104);
 
 // Client books

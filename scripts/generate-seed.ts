@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { areas } from '../src/data/mock/areas';
 import { categories } from '../src/data/mock/categories';
 import { pros } from '../src/data/mock/pros';
-import { reviewsFor } from '../src/data/mock/reviews';
+import { REVIEW_DAYS, reviewPool } from '../src/data/mock/reviews';
 
 const q = (v: string | null | undefined) => (v == null ? 'null' : `'${v.replace(/'/g, "''")}'`);
 const json = (v: unknown) => (v == null ? 'null' : `${q(JSON.stringify(v))}::jsonb`);
@@ -66,18 +66,22 @@ out.push(
   '',
 );
 
-// Reviews: seed the visible sample, then align counters with the listing's advertised totals.
+// Reviews: the 8 texts are written once and spread over the pros with the same rule as
+// reviewsFor() in src/data/mock/reviews.ts (text = (slug length + i × 3) mod 8, service = i mod 3).
 out.push(
-  'insert into public.reviews (id, pro_id, author_display_name, service_id, rating, body_i18n, body, language, created_at) values',
-  pros
-    .flatMap((p) =>
-      reviewsFor(p).map(
-        (r) =>
-          `  (${uuid(r.id)}, ${uuid(p.id)}, ${q(`${r.authorFirstName} ${r.authorLastInitial}.`)}, ${uuid(r.serviceId)}, ${r.rating}, ` +
-          `${json(r.text)}, ${q(r.text.fr)}, 'fr', now() - interval '${r.daysAgo} days')`,
-      ),
-    )
-    .join(',\n') + '\non conflict (id) do nothing;',
+  'insert into public.reviews (id, pro_id, author_display_name, service_id, rating, body_i18n, body, language, created_at)',
+  "select md5(p.slug || ':r' || d.i)::uuid, p.id, pool.author, s.id, pool.rating, pool.body, pool.body ->> 'fr', 'fr', now() - make_interval(days => d.days)",
+  'from public.pros p',
+  `cross join (values ${REVIEW_DAYS.map((days, i) => `(${i}, ${days})`).join(', ')}) as d(i, days)`,
+  'join (values',
+  reviewPool.map((r, n) => `  (${n}, ${q(`${r.author} ${r.initial}.`)}, ${r.rating}, ${json(r.text)})`).join(',\n'),
+  `) as pool(n, author, rating, body) on pool.n = (length(p.slug) + d.i * 3) % ${reviewPool.length}`,
+  'join lateral (',
+  '  select ps.id from public.pro_services ps where ps.pro_id = p.id',
+  '  order by ps.sort offset d.i % (select count(*) from public.pro_services c where c.pro_id = p.id) limit 1',
+  ') s on true',
+  `where p.slug in (${pros.map((p) => q(p.id)).join(', ')})`,
+  'on conflict (id) do nothing;',
   '',
   '-- The sample holds 4 reviews per pro; keep the advertised rating and review count of each listing.',
   pros.map((p) => `update public.pros set rating_avg = ${p.rating}, reviews_count = ${p.reviewsCount} where id = ${uuid(p.id)};`).join('\n'),

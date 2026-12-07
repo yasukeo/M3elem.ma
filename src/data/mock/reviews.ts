@@ -5,7 +5,7 @@ import type { Pro, Review } from '../types';
 type ReviewSeed = { author: string; initial: string; rating: number; text: I18nText };
 
 /** Trade-agnostic review pool; each pro gets a deterministic slice of it. */
-const pool: ReviewSeed[] = [
+export const reviewPool: ReviewSeed[] = [
   {
     author: 'Salma', initial: 'R', rating: 5,
     text: {
@@ -80,12 +80,13 @@ const pool: ReviewSeed[] = [
   },
 ];
 
-const DAYS = [3, 9, 16, 24, 41, 60];
+export const REVIEW_DAYS = [3, 9, 16, 24];
 
 export function reviewsFor(pro: Pro): Review[] {
-  const offset = pro.id.length % pool.length;
-  return Array.from({ length: 4 }, (_, i) => {
-    const seed = pool[(offset + i * 3) % pool.length] as ReviewSeed;
+  // Same rule as the reviews SQL in scripts/generate-seed.ts — keep them in step.
+  const offset = pro.id.length % reviewPool.length;
+  return Array.from({ length: REVIEW_DAYS.length }, (_, i) => {
+    const seed = reviewPool[(offset + i * 3) % reviewPool.length] as ReviewSeed;
     const service = pro.services[i % pro.services.length];
     return {
       id: `${pro.id}:r${i}`,
@@ -94,7 +95,7 @@ export function reviewsFor(pro: Pro): Review[] {
       authorLastInitial: seed.initial,
       rating: seed.rating,
       serviceId: service?.id ?? '',
-      daysAgo: DAYS[i] ?? 30,
+      daysAgo: REVIEW_DAYS[i] ?? 30,
       text: seed.text,
     };
   });
