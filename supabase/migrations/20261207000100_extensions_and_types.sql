@@ -12,6 +12,7 @@ create or replace function public.is_i18n_text(value jsonb)
 returns boolean
 language sql
 immutable
+set search_path = ''
 as $$
   select jsonb_typeof(value) = 'object'
      and value ? 'fr'
@@ -22,6 +23,7 @@ $$;
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
+set search_path = ''
 as $$
 begin
   new.updated_at := now();
