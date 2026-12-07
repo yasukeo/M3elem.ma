@@ -131,6 +131,21 @@ export default function Tracking() {
   } else if (feed.status === 'on_site') {
     topSmall = l.t('tracking.arrivedSub');
     topBig = <Text variant="h1">{l.t('tracking.arrivedTitle', { name: shortName })}</Text>;
+  } else if (feed.status === 'pending') {
+    // Pros with an account accept each request first.
+    topSmall = l.t('tracking.pendingSub', { name: shortName });
+    topBig = (
+      <Text variant="h2" numberOfLines={1}>
+        {l.t('tracking.pendingTitle')}
+      </Text>
+    );
+  } else if (feed.status === 'cancelled' && booking.cancelledByPro) {
+    topSmall = l.t('tracking.declinedSub');
+    topBig = (
+      <Text variant="h2" numberOfLines={2}>
+        {l.t('tracking.declinedTitle', { name: shortName })}
+      </Text>
+    );
   } else if (waitingForPro) {
     topSmall = scheduled ? l.t('tracking.scheduledTitle') : l.t('tracking.waitingPro');
     topBig = (
@@ -243,6 +258,14 @@ export default function Tracking() {
                 <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
               ) : null}
             </>
+          ) : null}
+
+          {feed.status === 'cancelled' && booking.cancelledByPro ? (
+            <Button
+              label={l.t('tracking.findAnother')}
+              onPress={() => router.replace({ pathname: '/results', params: { category: pro.categorySlug } })}
+              fullWidth
+            />
           ) : null}
         </BottomSheetScrollView>
       </BottomSheet>

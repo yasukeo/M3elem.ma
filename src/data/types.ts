@@ -128,8 +128,43 @@ export type Booking = {
   etaMinutes: number | null;
   /** Null when the code isn't readable (e.g. not the booking's client). */
   securityCode: string | null;
+  /** Declined or cancelled by the pro rather than the client. */
+  cancelledByPro: boolean;
+  /** Price agreed on site, set when the pro completes the job. */
+  finalPrice: number | null;
   createdAt: string;
 };
+
+/** Signed-in user's own pro listing (pro mode). */
+export type MyPro = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  categorySlug: string;
+  areaKey: string;
+  isAvailable: boolean;
+  verified: boolean;
+  rating: number;
+  reviewsCount: number;
+  jobsDone: number;
+  travelFee: number;
+};
+
+export type NewProListing = {
+  firstName: string;
+  lastName: string;
+  fullNameAr: string;
+  categorySlug: string;
+  areaKey: string;
+  yearsExperience: number;
+  languages: SpokenLanguage[];
+  travelFee: number;
+  bio: string;
+  services: { name: I18nText; durationMin: number; durationMax: number; priceFrom: number }[];
+};
+
+/** What a pro needs to reach the client during a job. */
+export type ClientContact = { firstName: string; phone: string | null };
 
 export type NewBooking = {
   proId: string;

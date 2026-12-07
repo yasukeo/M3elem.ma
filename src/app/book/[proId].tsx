@@ -4,14 +4,14 @@ import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, CalendarClock, Camera, Check, ChevronLeft, LocateFixed, Plus, X, Zap, type LucideIcon } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import Animated, { FadeIn, FadeInRight, FadeInLeft, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { baseMapProps } from '@/components/map/mapStyle';
 import { UserDot } from '@/components/map/Markers';
-import { Avatar, Button, Card, Divider, HList, Icon, IconButton, PressableScale, showToast, Text } from '@/components/ui';
+import { Avatar, Button, Card, Divider, HList, Icon, IconButton, PressableScale, showToast, Text, TextField } from '@/components/ui';
 import { useCreateBooking, usePro } from '@/data/queries';
 import type { NearbyPro } from '@/data/types';
 import { useIsRTL } from '@/i18n/direction';
@@ -19,7 +19,7 @@ import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay, initials, isSameDay, weekdayShort } from '@/lib/format';
 import { useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
-import { colors, fontFamily, radii, screenPadding, shadows, space } from '@/theme';
+import { colors, radii, screenPadding, shadows, space } from '@/theme';
 
 const STEPS = 5;
 const MAX_PHOTOS = 4;
@@ -88,46 +88,6 @@ function ChoiceCard({
       ) : null}
       <View style={[styles.radio, selected ? styles.radioOn : null]}>{selected ? <Icon icon={Check} size={14} color="white" strokeWidth={3} /> : null}</View>
     </PressableScale>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  multiline,
-  maxLength,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (t: string) => void;
-  placeholder: string;
-  multiline?: boolean;
-  maxLength?: number;
-}) {
-  const isRTL = useIsRTL();
-  return (
-    <View style={styles.field}>
-      <Text variant="label" color="muted">
-        {label}
-      </Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.subtle}
-        multiline={multiline}
-        maxLength={maxLength}
-        accessibilityLabel={label}
-        textAlignVertical={multiline ? 'top' : 'center'}
-        style={[
-          styles.input,
-          multiline ? styles.inputMulti : null,
-          { fontFamily: fontFamily(isRTL ? 'arabic' : 'latin', 500), textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
-        ]}
-      />
-    </View>
   );
 }
 
@@ -251,8 +211,9 @@ export default function BookingFlow() {
       });
       showToast(l.t('booking.confirmedToast'));
       router.replace({ pathname: '/tracking/[id]', params: { id: booking.id } });
-    } catch {
-      showToast(l.t('booking.error'));
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
+      showToast(message.includes('own_listing') ? l.t('booking.ownListing') : l.t('booking.error'));
     }
   };
 
@@ -316,7 +277,7 @@ export default function BookingFlow() {
                 <Text variant="body" color="muted">
                   {l.t('booking.detailsHint')}
                 </Text>
-                <Field label={l.t('booking.summaryProblem')} value={problem} onChangeText={setProblem} placeholder={l.t('booking.detailsPlaceholder')} multiline maxLength={2000} />
+                <TextField label={l.t('booking.summaryProblem')} value={problem} onChangeText={setProblem} placeholder={l.t('booking.detailsPlaceholder')} multiline maxLength={2000} />
                 <View style={styles.photoHead}>
                   <Text variant="bodyStrong" weight={700}>
                     {l.t('booking.addPhotos')}
@@ -376,8 +337,8 @@ export default function BookingFlow() {
                   loading={locating}
                   style={styles.locate}
                 />
-                <Field label={l.t('booking.addressLabel')} value={address} onChangeText={setAddress} placeholder={l.t('booking.addressPlaceholder')} maxLength={200} />
-                <Field
+                <TextField label={l.t('booking.addressLabel')} value={address} onChangeText={setAddress} placeholder={l.t('booking.addressPlaceholder')} maxLength={200} />
+                <TextField
                   label={l.t('booking.addressDetailsLabel')}
                   value={addressDetails}
                   onChangeText={setAddressDetails}
@@ -581,19 +542,6 @@ const styles = StyleSheet.create({
   choiceIconOn: { backgroundColor: colors.primary },
   radio: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   radioOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  field: { gap: space.sm },
-  input: {
-    minHeight: 56,
-    borderRadius: radii.input,
-    backgroundColor: colors.card,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  inputMulti: { minHeight: 140 },
   photoHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: space.sm },
   photo: { width: 96, height: 96, borderRadius: radii.button, overflow: 'hidden', backgroundColor: colors.fill },
   photoAdd: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryTint },

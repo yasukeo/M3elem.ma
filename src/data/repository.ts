@@ -6,10 +6,24 @@
  */
 import type { LatLng } from '@/lib/geo';
 
-import type { Area, Booking, Category, CategoryType, LiveLocation, NearbyPro, NewBooking, ProFilters, Review } from './types';
+import type {
+  Area,
+  Booking,
+  BookingStatus,
+  Category,
+  CategoryType,
+  ClientContact,
+  LiveLocation,
+  MyPro,
+  NearbyPro,
+  NewBooking,
+  NewProListing,
+  ProFilters,
+  Review,
+} from './types';
 
 export interface Repository {
-  /** True when backed by Supabase (live tracking, real auth). */
+  /** True when backed by Supabase (live tracking, real auth, pro mode). */
   readonly live: boolean;
   listCategories(type?: CategoryType): Promise<Category[]>;
   listAreas(): Promise<Area[]>;
@@ -27,4 +41,21 @@ export interface Repository {
   subscribeLiveLocation(proId: string, onChange: (location: LiveLocation) => void): () => void;
   /** @returns unsubscribe */
   subscribeBooking(id: string, onChange: () => void): () => void;
+
+  // ── Pro mode ──
+  /** The signed-in user's pro listing, or null. */
+  getMyPro(): Promise<MyPro | null>;
+  becomePro(input: NewProListing): Promise<string>;
+  setAvailability(proId: string, available: boolean): Promise<void>;
+  listProBookings(proId: string): Promise<Booking[]>;
+  /** New requests and status changes for this pro. @returns unsubscribe */
+  subscribeProBookings(proId: string, onChange: (event: 'insert' | 'update') => void): () => void;
+  updateBookingStatus(id: string, status: Extract<BookingStatus, 'confirmed' | 'en_route' | 'on_site' | 'cancelled'>): Promise<void>;
+  verifySecurityCode(id: string, code: string): Promise<boolean>;
+  completeBooking(id: string, finalPrice: number): Promise<void>;
+  getClientContact(bookingId: string): Promise<ClientContact | null>;
+  /** Pro device position while driving to a job. */
+  shareLocation(position: LatLng, heading: number | null, speedKmh: number | null): Promise<void>;
+  /** Short-lived URLs for the problem photos attached to a booking. */
+  getBookingPhotoUrls(paths: string[]): Promise<string[]>;
 }

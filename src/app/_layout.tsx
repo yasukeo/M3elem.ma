@@ -78,6 +78,9 @@ function App() {
                 <Stack.Screen name="book/[proId]" options={{ gestureEnabled: false }} />
                 <Stack.Screen name="auth/phone" options={{ animation: 'slide_from_bottom' }} />
                 <Stack.Screen name="auth/otp" />
+                <Stack.Screen name="become-pro" options={{ animation: 'slide_from_bottom' }} />
+                <Stack.Screen name="espace-pro" options={{ animation: 'fade' }} />
+                <Stack.Screen name="job/[id]" />
               </Stack>
             </LocaleProvider>
             <ToastHost />

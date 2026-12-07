@@ -8,12 +8,14 @@ import { Button, Card, Divider, Icon, PressableScale, showToast, Text } from '@/
 import { appConfig } from '@/config/app';
 import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
 import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
+import { isLiveBackend, useMyPro } from '@/data/queries';
 import { useL10n } from '@/i18n/useL10n';
 import { formatPhone } from '@/lib/phone';
 import { signOut, useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 import { saveSettings } from '@/stores/settings';
 import { colors, radii, screenPadding, space } from '@/theme';
+import { PRO_HOME } from '@/lib/routes';
 
 function Row({ icon, label, value, onPress }: { icon: LucideIcon; label: string; value?: string; onPress: () => void }) {
   return (
@@ -39,6 +41,12 @@ export default function Profile() {
   const current = useLanguage();
   const areaKey = useUserLocation((s) => s.areaKey);
   const auth = useAuth();
+  const { data: myPro } = useMyPro();
+
+  const toPro = async () => {
+    await saveSettings({ mode: 'pro' });
+    router.replace(PRO_HOME);
+  };
 
   const pick = async (lang: Language) => {
     if (lang === current) return;
@@ -98,7 +106,15 @@ export default function Profile() {
         <Card>
           <Row icon={MapPin} label={l.t('profile.location')} value={l.areaLabel(areaKey)} onPress={() => showToast(l.t('common.comingSoon'))} />
           <Divider inset={68} />
-          <Row icon={Briefcase} label={l.t('profile.becomePro', { app: appConfig.name })} onPress={() => showToast(l.t('common.comingSoon'))} />
+          {myPro ? (
+            <Row icon={Briefcase} label={l.t('proMode.toPro')} value={l.t('proMode.espacePro')} onPress={() => void toPro()} />
+          ) : (
+            <Row
+              icon={Briefcase}
+              label={l.t('profile.becomePro', { app: appConfig.name })}
+              onPress={() => (isLiveBackend ? router.push('/become-pro') : showToast(l.t('common.comingSoon')))}
+            />
+          )}
           <Divider inset={68} />
           <Row icon={CircleHelp} label={l.t('profile.help')} onPress={() => void Linking.openURL(`tel:${appConfig.support.phone}`)} />
           <Divider inset={68} />

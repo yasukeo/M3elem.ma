@@ -3,6 +3,8 @@ import { create } from 'zustand';
 
 import { isLanguage, type Language } from '@/i18n/languages';
 
+export type AppMode = 'client' | 'pro';
+
 const STORAGE_KEY = 'hrayfi.settings.v1';
 
 type Persisted = {
@@ -11,6 +13,8 @@ type Persisted = {
   /** Last direction we asked the native layer to force — avoids reload loops. */
   forcedRTL: boolean | null;
   favorites: string[];
+  /** Which side of the app a pro account last used. */
+  mode: AppMode;
 };
 
 type SettingsState = Persisted & {
@@ -22,13 +26,14 @@ const initial: Persisted = {
   hasOnboarded: false,
   forcedRTL: null,
   favorites: [],
+  mode: 'client',
 };
 
 export const useSettings = create<SettingsState>()(() => ({ ...initial, hydrated: false }));
 
 function snapshot(): Persisted {
-  const { language, hasOnboarded, forcedRTL, favorites } = useSettings.getState();
-  return { language, hasOnboarded, forcedRTL, favorites };
+  const { language, hasOnboarded, forcedRTL, favorites, mode } = useSettings.getState();
+  return { language, hasOnboarded, forcedRTL, favorites, mode };
 }
 
 /** Update + persist. Await it before reloading the app so nothing is lost. */
@@ -51,6 +56,7 @@ export async function hydrateSettings(): Promise<void> {
         hasOnboarded: parsed.hasOnboarded === true,
         forcedRTL: typeof parsed.forcedRTL === 'boolean' ? parsed.forcedRTL : null,
         favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((x) => typeof x === 'string') : [],
+        mode: parsed.mode === 'pro' ? 'pro' : 'client',
       });
     }
   } catch {

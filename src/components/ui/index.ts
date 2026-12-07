@@ -11,3 +11,4 @@ export * from './SearchBar';
 export * from './SegmentedControl';
 export * from './Text';
 export * from './Toast';
+export * from './TextField';

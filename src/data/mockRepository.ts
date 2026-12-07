@@ -9,6 +9,7 @@ import type { Repository } from './repository';
 import type { Booking, NearbyPro } from './types';
 
 const bookings: Booking[] = [];
+const PRO_MODE_UNAVAILABLE = 'pro_mode_requires_supabase';
 
 const tick = <T,>(value: T): Promise<T> => new Promise((resolve) => setTimeout(() => resolve(value), 120));
 const securityCode = () => Math.floor(1000 + Math.random() * 9000).toString();
@@ -68,6 +69,8 @@ export const mockRepository: Repository = {
       travelFee: pro?.travelFee ?? 0,
       etaMinutes: input.scheduledAt ? null : 12,
       securityCode: securityCode(),
+      cancelledByPro: false,
+      finalPrice: null,
       createdAt: new Date().toISOString(),
     };
     // One trip on the road at a time in the demo.
@@ -97,5 +100,41 @@ export const mockRepository: Repository = {
 
   subscribeBooking() {
     return () => undefined;
+  },
+
+  // Pro mode needs accounts and Realtime: it is only available with Supabase.
+  async getMyPro() {
+    return null;
+  },
+  async becomePro() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async setAvailability() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async listProBookings() {
+    return [];
+  },
+  subscribeProBookings() {
+    return () => undefined;
+  },
+  async updateBookingStatus() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async verifySecurityCode() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async completeBooking() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async getClientContact() {
+    return null;
+  },
+  async shareLocation() {
+    return undefined;
+  },
+  async getBookingPhotoUrls(paths) {
+    // Mock bookings keep the local file URIs.
+    return paths;
   },
 };

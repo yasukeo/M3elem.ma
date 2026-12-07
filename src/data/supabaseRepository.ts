@@ -55,6 +55,8 @@ type BookingRow = {
   price_estimate: number | null;
   travel_fee: number;
   eta_minutes: number | null;
+  cancelled_by_pro: boolean;
+  final_price: number | null;
   created_at: string;
 };
 type LiveRow = { pro_id: string; lat: number; lng: number; heading: number | null; updated_at: string };
@@ -63,7 +65,7 @@ const EMPTY: I18nText = { fr: '', ar: '', en: '', es: '' };
 const PRO_COLUMNS =
   'id, slug, first_name, last_name, full_name_ar, category_slug, area_key, lat, lng, bio, years_experience, languages, verified, is_available, response_minutes, travel_fee, jobs_done, rating_avg, reviews_count, photos_count, vehicle_model, vehicle_color, plate_number, plate_letter, plate_region, price_from';
 const BOOKING_COLUMNS =
-  'id, pro_id, service_id, status, problem_description, photo_paths, address_text, address_details, lat, lng, scheduled_at, price_estimate, travel_fee, eta_minutes, created_at';
+  'id, pro_id, service_id, status, problem_description, photo_paths, address_text, address_details, lat, lng, scheduled_at, price_estimate, travel_fee, eta_minutes, cancelled_by_pro, final_price, created_at';
 
 function toService(s: ServiceRow): ProService {
   return { id: s.id, name: s.name, durationMin: s.duration_min, durationMax: s.duration_max, priceFrom: s.price_from };
@@ -118,6 +120,8 @@ function toBooking(row: BookingRow, code: string | null): Booking {
     travelFee: row.travel_fee,
     etaMinutes: row.eta_minutes,
     securityCode: code,
+    cancelledByPro: row.cancelled_by_pro,
+    finalPrice: row.final_price,
     createdAt: row.created_at,
   };
 }
@@ -307,5 +311,123 @@ export const supabaseRepository: Repository = {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `id=eq.${id}` }, () => onChange())
       .subscribe();
     return () => void sb.removeChannel(channel);
+  },
+
+  // ── Pro mode ──────────────────────────────────────────────────────────────
+  async getMyPro() {
+    const uid = useAuth.getState().userId;
+    if (!uid) return null;
+    const sb = requireSupabase();
+    const { data: own, error } = await sb.from('pros').select('id').eq('profile_id', uid).maybeSingle();
+    if (error) throw error;
+    if (!own) return null;
+    const { data, error: e2 } = await sb
+      .from('pros_public')
+      .select('id, first_name, last_name, category_slug, area_key, is_available, verified, rating_avg, reviews_count, jobs_done, travel_fee')
+      .eq('id', own.id)
+      .single();
+    if (e2) throw e2;
+    return {
+      id: data.id,
+      firstName: data.first_name,
+      lastName: data.last_name,
+      categorySlug: data.category_slug,
+      areaKey: data.area_key ?? '',
+      isAvailable: data.is_available,
+      verified: data.verified,
+      rating: Number(data.rating_avg),
+      reviewsCount: data.reviews_count,
+      jobsDone: data.jobs_done,
+      travelFee: data.travel_fee,
+    };
+  },
+
+  async becomePro(input) {
+    const { data, error } = await requireSupabase().rpc('become_pro', {
+      p_first_name: input.firstName,
+      p_last_name: input.lastName,
+      p_category_slug: input.categorySlug,
+      p_area_key: input.areaKey,
+      p_years_experience: input.yearsExperience,
+      p_languages: input.languages,
+      p_travel_fee: input.travelFee,
+      p_services: input.services.map((s) => ({
+        name: s.name,
+        duration_min: s.durationMin,
+        duration_max: s.durationMax,
+        price_from: s.priceFrom,
+      })),
+      p_full_name_ar: input.fullNameAr || null,
+      p_bio: input.bio || null,
+    });
+    if (error) throw error;
+    return data as string;
+  },
+
+  async setAvailability(proId, available) {
+    const { error } = await requireSupabase().from('pros').update({ is_available: available }).eq('id', proId);
+    if (error) throw error;
+  },
+
+  async listProBookings(proId) {
+    const { data, error } = await requireSupabase()
+      .from('bookings_view')
+      .select(BOOKING_COLUMNS)
+      .eq('pro_id', proId)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    // Pros never get the security code: the client gives it to them on site.
+    return ((data ?? []) as BookingRow[]).map((r) => toBooking(r, null));
+  },
+
+  subscribeProBookings(proId, onChange) {
+    const sb = requireSupabase();
+    const channel = sb
+      .channel(`pro-bookings:${proId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'bookings', filter: `pro_id=eq.${proId}` }, () => onChange('insert'))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `pro_id=eq.${proId}` }, () => onChange('update'))
+      .subscribe();
+    return () => void sb.removeChannel(channel);
+  },
+
+  async updateBookingStatus(id, status) {
+    const { error } = await requireSupabase().rpc('update_booking_status', { p_booking_id: id, p_status: status });
+    if (error) throw error;
+  },
+
+  async verifySecurityCode(id, code) {
+    const { data, error } = await requireSupabase().rpc('verify_security_code', { p_booking_id: id, p_code: code });
+    if (error) throw error;
+    return data === true;
+  },
+
+  async completeBooking(id, finalPrice) {
+    const { error } = await requireSupabase().rpc('complete_booking', { p_booking_id: id, p_final_price: finalPrice });
+    if (error) throw error;
+  },
+
+  async getClientContact(bookingId) {
+    const { data, error } = await requireSupabase().rpc('booking_client_contact', { p_booking_id: bookingId });
+    if (error) throw error;
+    const row = (data as { first_name: string; phone: string | null }[] | null)?.[0];
+    return row ? { firstName: row.first_name, phone: row.phone } : null;
+  },
+
+  async shareLocation(position, heading, speedKmh) {
+    const { error } = await requireSupabase().rpc('upsert_live_location', {
+      p_lat: position.latitude,
+      p_lng: position.longitude,
+      p_heading: heading,
+      p_speed_kmh: speedKmh,
+    });
+    if (error) throw error;
+  },
+
+  async getBookingPhotoUrls(paths) {
+    if (paths.length === 0) return [];
+    const { data, error } = await requireSupabase().storage.from('booking-photos').createSignedUrls(paths, 60 * 60);
+    if (error) throw error;
+    return (data ?? []).map((d) => d.signedUrl).filter((u): u is string => !!u);
   },
 };
