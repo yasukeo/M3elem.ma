@@ -34,8 +34,7 @@ function BookingRow({ booking, index }: { booking: Booking; index: number }) {
   return (
     <Animated.View entering={FadeInDown.delay(index * 60).duration(500)}>
     <PressableScale
-      onPress={active ? () => router.push({ pathname: '/tracking/[id]', params: { id: booking.id } }) : undefined}
-      disabled={!active}
+      onPress={() => router.push({ pathname: '/tracking/[id]', params: { id: booking.id } })}
       style={[styles.row, active && styles.rowActive]}
       accessibilityLabel={`${l.proName(pro)}, ${l.tr(service?.name)}, ${statusLabel}`}
     >
@@ -53,7 +52,9 @@ function BookingRow({ booking, index }: { booking: Booking; index: number }) {
         <View style={styles.go}>
           <Icon icon={ChevronRight} size={20} color="primary" directional />
         </View>
-      ) : null}
+      ) : (
+        <Icon icon={ChevronRight} size={20} color="subtle" directional />
+      )}
     </PressableScale>
     </Animated.View>
   );
