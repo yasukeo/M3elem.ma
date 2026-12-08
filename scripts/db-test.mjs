@@ -283,4 +283,54 @@ await check('pro: photo upload into another listing refused', `insert into stora
 await check('pro: avatar upload still works next to the pro-photos rule', `insert into storage.objects (bucket_id, name) values ('avatars', '${PRO}/me.jpg')`, (r) => Array.isArray(r));
 await check('pro: odd folder name in another bucket is refused cleanly', `insert into storage.objects (bucket_id, name) values ('avatars', 'not-a-uuid/me.jpg')`, (e) => e instanceof Error && /row-level security/.test(e.message));
 
+
+// ── Pro identity verification ──
+const DOC = (f) => `${MYPRO}::text || '/${f}'`;
+await exec('as pro (verify)', as('authenticated', PRO));
+await check('verify: nothing submitted yet', `select count(*)::int n from public.my_verification()`, (r) => r[0].n === 0);
+await check('verify: pro uploads CIN front', `insert into storage.objects (bucket_id, name) values ('pro-verification', ${DOC('front.jpg')})`, (r) => Array.isArray(r));
+await check('verify: pro uploads CIN back', `insert into storage.objects (bucket_id, name) values ('pro-verification', ${DOC('back.jpg')})`, (r) => Array.isArray(r));
+await check('verify: pro uploads selfie', `insert into storage.objects (bucket_id, name) values ('pro-verification', ${DOC('selfie.jpg')})`, (r) => Array.isArray(r));
+await check('verify: pro reads own documents', `select count(*)::int n from storage.objects where bucket_id = 'pro-verification'`, (r) => r[0].n === 3);
+await check('verify: invalid CIN refused', `select public.submit_pro_verification('123', ${DOC('front.jpg')}, ${DOC('back.jpg')}, ${DOC('selfie.jpg')})`, (e) => /invalid_cin/.test(e?.message));
+await check('verify: photos outside own folder refused', `select public.submit_pro_verification('AB123456', '${CLIENT}/f.jpg', ${DOC('back.jpg')}, ${DOC('selfie.jpg')})`, (e) => /invalid_photo_path/.test(e?.message));
+await check('verify: same photo twice refused', `select public.submit_pro_verification('AB123456', ${DOC('front.jpg')}, ${DOC('front.jpg')}, ${DOC('selfie.jpg')})`, (e) => /invalid_photo_path/.test(e?.message));
+await check('verify: submit (CIN normalised)', `select public.submit_pro_verification('ab 123-456', ${DOC('front.jpg')}, ${DOC('back.jpg')}, ${DOC('selfie.jpg')}) id`, (r) => typeof r[0].id === 'string');
+await check('verify: status pending', `select status from public.my_verification()`, (r) => r[0].status === 'pending');
+await check('verify: one pending at a time', `select public.submit_pro_verification('AB123456', ${DOC('front.jpg')}, ${DOC('back.jpg')}, ${DOC('selfie.jpg')})`, (e) => /already_pending/.test(e?.message));
+await check('verify: pro cannot read the table directly', `select cin_number from public.pro_verifications`, (e) => e instanceof Error);
+await check('verify: pro is not admin', `select public.is_admin() a`, (r) => r[0].a === false);
+await check('verify: pro cannot approve itself', `select public.admin_review_verification((select id from public.my_verification() limit 1), true)`, (e) => e instanceof Error);
+
+await exec('as client (verify)', as('authenticated', CLIENT));
+await check('verify: client cannot list requests', `select * from public.admin_list_verifications()`, (e) => /not_admin/.test(e?.message));
+await check('verify: client cannot see documents', `select count(*)::int n from storage.objects where bucket_id = 'pro-verification'`, (r) => r[0].n === 0);
+await check('verify: client cannot upload into a pro folder', `insert into storage.objects (bucket_id, name) values ('pro-verification', ${DOC('x.jpg')})`, (e) => e instanceof Error);
+
+await exec('make OTHER an admin', `reset role; update public.profiles set role = 'admin' where id = '${OTHER}';`);
+await exec('as admin', as('authenticated', OTHER));
+await check('admin: is_admin', `select public.is_admin() a`, (r) => r[0].a === true);
+await check('admin: sees the pending request with CIN and phone', `select cin_number, phone, first_name from public.admin_list_verifications()`, (r) => r.length === 1 && r[0].cin_number === 'AB123456' && r[0].phone === '+212600000003');
+await check('admin: can open the documents', `select count(*)::int n from storage.objects where bucket_id = 'pro-verification'`, (r) => r[0].n === 3);
+await check('admin: reject needs a reason', `select public.admin_review_verification((select id from public.admin_list_verifications() limit 1), false, '')`, (e) => /reason_required/.test(e?.message));
+await check('admin: rejects with a reason', `select public.admin_review_verification((select id from public.admin_list_verifications() limit 1), false, 'Photo floue, recommencez')`, (r) => r.length === 1);
+await check('admin: cannot review twice', `select public.admin_review_verification((select id from public.admin_list_verifications('rejected') limit 1), true)`, (e) => /not_pending/.test(e?.message));
+
+await exec('as pro (rejected)', as('authenticated', PRO));
+await check('verify: pro sees rejection and reason', `select status, rejection_reason from public.my_verification()`, (r) => r[0].status === 'rejected' && /floue/.test(r[0].rejection_reason));
+await check('verify: still not verified', `select verified from public.pros_public where id = ${MYPRO}`, (r) => r[0].verified === false);
+await check('verify: resubmits', `select public.submit_pro_verification('AB123456', ${DOC('front.jpg')}, ${DOC('back.jpg')}, ${DOC('selfie.jpg')}) id`, (r) => typeof r[0].id === 'string');
+
+await exec('as admin (approve)', as('authenticated', OTHER));
+await check('admin: approves', `select public.admin_review_verification((select id from public.admin_list_verifications() limit 1), true)`, (r) => r.length === 1);
+await exec('as anon (badge)', as('anon'));
+await check('verify: badge is public', `select verified from public.pros_public where id = ${MYPRO}`, (r) => r[0].verified === true);
+await exec('as pro (verified)', as('authenticated', PRO));
+await check('verify: no new request once verified', `select public.submit_pro_verification('AB123456', ${DOC('front.jpg')}, ${DOC('back.jpg')}, ${DOC('selfie.jpg')})`, (e) => /already_verified/.test(e?.message));
+
+await exec('admin owns a listing too', `reset role; update public.profiles set role = 'admin' where id = '${PRO}'; insert into public.pro_verifications (pro_id, cin_number, id_front_path, id_back_path, selfie_path) select id, 'AB1', 'a', 'b', 'c' from mypro_stash;`);
+await exec('as pro-admin', as('authenticated', PRO));
+await check('admin: never reviews own listing', `select public.admin_review_verification((select id from public.admin_list_verifications() limit 1), true)`, (e) => /own_listing/.test(e?.message));
+await exec('back to pro role', `reset role; update public.profiles set role = 'pro' where id = '${PRO}'; delete from public.pro_verifications where status = 'pending';`);
+
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
