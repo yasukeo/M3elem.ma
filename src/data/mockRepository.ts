@@ -222,4 +222,24 @@ export const mockRepository: Repository = {
     messageListeners.add(onChange);
     return () => void messageListeners.delete(onChange);
   },
+
+  // Verification needs accounts, storage and an admin: Supabase only.
+  async getMyVerification() {
+    return null;
+  },
+  async submitVerification() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async isAdmin() {
+    return false;
+  },
+  async adminListVerifications() {
+    return [];
+  },
+  async adminReviewVerification() {
+    throw new Error(PRO_MODE_UNAVAILABLE);
+  },
+  async getVerificationPhotoUrls() {
+    return {};
+  },
 };

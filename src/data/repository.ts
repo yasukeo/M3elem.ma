@@ -17,12 +17,16 @@ import type {
   Conversation,
   LiveLocation,
   MyPro,
+  MyVerification,
   NearbyPro,
   NewBooking,
   NewProListing,
+  NewVerification,
   OutgoingMessage,
   ProFilters,
   Review,
+  VerificationRequest,
+  VerificationStatus,
 } from './types';
 
 export interface Repository {
@@ -74,4 +78,14 @@ export interface Repository {
   getChatPhotoUrls(paths: string[]): Promise<Record<string, string>>;
   /** Any new or read message visible to this user. @returns unsubscribe */
   subscribeMessages(onChange: (bookingId: string) => void): () => void;
+
+  // ── Pro identity verification ──
+  getMyVerification(): Promise<MyVerification | null>;
+  /** Uploads the three photos to the private bucket, then files the request. */
+  submitVerification(proId: string, input: NewVerification): Promise<void>;
+  isAdmin(): Promise<boolean>;
+  adminListVerifications(status: VerificationStatus): Promise<VerificationRequest[]>;
+  adminReviewVerification(id: string, approve: boolean, reason?: string): Promise<void>;
+  /** Short-lived URLs for identity documents (owner pro or admin only), keyed by path. */
+  getVerificationPhotoUrls(paths: string[]): Promise<Record<string, string>>;
 }

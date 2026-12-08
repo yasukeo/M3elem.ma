@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 
 import { repo } from './repo';
-import type { CategoryType, ChatMessage, Conversation, MyPro, NewBooking, NewProListing, OutgoingMessage, ProFilters } from './types';
+import type { CategoryType, ChatMessage, Conversation, MyPro, NewBooking, NewProListing, NewVerification, OutgoingMessage, ProFilters, VerificationStatus } from './types';
 
 export const qk = {
   categories: (type?: CategoryType) => ['categories', type ?? 'all'] as const,
@@ -302,6 +302,68 @@ export function useChatRealtime() {
       void qc.invalidateQueries({ queryKey: ['chat', 'inbox'] });
     });
   }, [qc, userId]);
+}
+
+// ── Pro identity verification ───────────────────────────────────────────────
+
+export const verifyKeys = {
+  mine: (userId: string | null) => ['verification', 'mine', userId] as const,
+  admin: ['verification', 'admin'] as const,
+  list: (status: VerificationStatus) => ['verification', 'admin', 'list', status] as const,
+  isAdmin: (userId: string | null) => ['verification', 'is-admin', userId] as const,
+  photos: (paths: string[]) => ['verification', 'photos', ...paths] as const,
+};
+
+export function useMyVerification(enabled = true) {
+  const userId = useAuth((s) => s.userId);
+  return useQuery({
+    queryKey: verifyKeys.mine(userId),
+    queryFn: () => repo.getMyVerification(),
+    enabled: repo.live && !!userId && enabled,
+  });
+}
+
+export function useSubmitVerification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ proId, input }: { proId: string; input: NewVerification }) => repo.submitVerification(proId, input),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['verification', 'mine'] }),
+  });
+}
+
+export function useIsAdmin() {
+  const userId = useAuth((s) => s.userId);
+  const { data = false } = useQuery({
+    queryKey: verifyKeys.isAdmin(userId),
+    queryFn: () => repo.isAdmin(),
+    enabled: repo.live && !!userId,
+    staleTime: 5 * 60_000,
+  });
+  return data;
+}
+
+export function useVerificationRequests(status: VerificationStatus) {
+  return useQuery({ queryKey: verifyKeys.list(status), queryFn: () => repo.adminListVerifications(status), enabled: repo.live });
+}
+
+export function useReviewVerification() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, approve, reason }: { id: string; approve: boolean; reason?: string }) => repo.adminReviewVerification(id, approve, reason),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: verifyKeys.admin });
+      void qc.invalidateQueries({ queryKey: ['pros'] });
+    },
+  });
+}
+
+export function useVerificationPhotoUrls(paths: string[]) {
+  return useQuery({
+    queryKey: verifyKeys.photos(paths),
+    queryFn: () => repo.getVerificationPhotoUrls(paths),
+    enabled: paths.length > 0,
+    staleTime: 50 * 60_000,
+  });
 }
 
 export type { Conversation };

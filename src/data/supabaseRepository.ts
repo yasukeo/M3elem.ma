@@ -5,7 +5,7 @@ import { useAuth } from '@/stores/auth';
 
 import { applyFilters } from './filters';
 import type { Repository } from './repository';
-import type { Area, Booking, Category, ChatMessage, Conversation, LiveLocation, NearbyPro, ProService, Review, SpokenLanguage } from './types';
+import type { Area, Booking, Category, ChatMessage, Conversation, LiveLocation, NearbyPro, ProService, Review, SpokenLanguage, VerificationRequest } from './types';
 
 // ── Row shapes (see supabase/migrations) ─────────────────────────────────────
 type ProRow = {
@@ -75,6 +75,25 @@ type ConversationRow = {
   last_at: string;
   last_from_me: boolean;
   unread: number;
+};
+type VerificationRow = {
+  id: string;
+  pro_id: string;
+  first_name: string;
+  last_name: string;
+  full_name_ar: string;
+  category_slug: string;
+  area_key: string | null;
+  phone: string | null;
+  listing_created_at: string;
+  cin_number: string;
+  id_front_path: string;
+  id_back_path: string;
+  selfie_path: string;
+  status: VerificationRequest['status'];
+  submitted_at: string;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
 };
 type LiveRow = { pro_id: string; lat: number; lng: number; heading: number | null; updated_at: string };
 
@@ -186,16 +205,30 @@ async function servicesFor(proIds: string[]): Promise<Map<string, ProService[]>>
   return map;
 }
 
-/** Uploads a picked photo to booking-photos/{uid}/… and returns its storage path. */
-async function uploadBookingPhoto(uid: string, uri: string, index: number): Promise<string> {
-  const ext = (/\.(\w+)(?:\?|$)/.exec(uri)?.[1] ?? 'jpg').toLowerCase();
-  const path = `${uid}/${Date.now().toString(36)}-${index}.${ext}`;
+const extOf = (uri: string) => (/\.(\w+)(?:\?|$)/.exec(uri)?.[1] ?? 'jpg').toLowerCase();
+
+/** Uploads a local image to {bucket}/{folder}/{name}.{ext} and returns the storage path. */
+async function uploadImage(bucket: string, folder: string, name: string, uri: string): Promise<string> {
+  const ext = extOf(uri);
+  const path = `${folder}/${name}.${ext}`;
   const body = await (await fetch(uri)).arrayBuffer();
-  const { error } = await requireSupabase()
-    .storage.from('booking-photos')
-    .upload(path, body, { contentType: contentType(ext) });
+  const { error } = await requireSupabase().storage.from(bucket).upload(path, body, { contentType: contentType(ext) });
   if (error) throw error;
   return path;
+}
+
+/** Uploads a picked photo to booking-photos/{uid}/… and returns its storage path. */
+function uploadBookingPhoto(uid: string, uri: string, index: number): Promise<string> {
+  return uploadImage('booking-photos', uid, `${Date.now().toString(36)}-${index}`, uri);
+}
+
+async function signedUrls(bucket: string, paths: string[]): Promise<Record<string, string>> {
+  if (paths.length === 0) return {};
+  const { data, error } = await requireSupabase().storage.from(bucket).createSignedUrls(paths, 60 * 60);
+  if (error) throw error;
+  const out: Record<string, string> = {};
+  for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+  return out;
 }
 
 export const supabaseRepository: Repository = {
@@ -516,11 +549,7 @@ export const supabaseRepository: Repository = {
     const sb = requireSupabase();
     let imagePath: string | null = null;
     if (message.imageUri) {
-      const ext = (/\.(\w+)(?:\?|$)/.exec(message.imageUri)?.[1] ?? 'jpg').toLowerCase();
-      imagePath = `${bookingId}/${uid}-${Date.now().toString(36)}.${ext}`;
-      const body = await (await fetch(message.imageUri)).arrayBuffer();
-      const { error: upErr } = await sb.storage.from('chat-photos').upload(imagePath, body, { contentType: contentType(ext) });
-      if (upErr) throw upErr;
+      imagePath = await uploadImage('chat-photos', bookingId, `${uid}-${Date.now().toString(36)}`, message.imageUri);
     }
     const text = message.body?.trim() || null;
     const { data, error } = await sb
@@ -537,13 +566,8 @@ export const supabaseRepository: Repository = {
     if (error) throw error;
   },
 
-  async getChatPhotoUrls(paths) {
-    if (paths.length === 0) return {};
-    const { data, error } = await requireSupabase().storage.from('chat-photos').createSignedUrls(paths, 60 * 60);
-    if (error) throw error;
-    const out: Record<string, string> = {};
-    for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
-    return out;
+  getChatPhotoUrls(paths) {
+    return signedUrls('chat-photos', paths);
   },
 
   subscribeMessages(onChange) {
@@ -557,5 +581,67 @@ export const supabaseRepository: Repository = {
       })
       .subscribe();
     return () => void sb.removeChannel(channel);
+  },
+
+  // ── Pro identity verification ─────────────────────────────────────────────
+  async getMyVerification() {
+    const { data, error } = await requireSupabase().rpc('my_verification');
+    if (error) throw error;
+    const row = (data as { status: VerificationRequest['status']; submitted_at: string; reviewed_at: string | null; rejection_reason: string | null }[] | null)?.[0];
+    return row ? { status: row.status, submittedAt: row.submitted_at, reviewedAt: row.reviewed_at, rejectionReason: row.rejection_reason } : null;
+  },
+
+  async submitVerification(proId, input) {
+    const stamp = Date.now().toString(36);
+    // Files are never overwritten: each request keeps its own set as evidence.
+    const [front, back, selfie] = await Promise.all([
+      uploadImage('pro-verification', proId, `${stamp}-front`, input.frontUri),
+      uploadImage('pro-verification', proId, `${stamp}-back`, input.backUri),
+      uploadImage('pro-verification', proId, `${stamp}-selfie`, input.selfieUri),
+    ]);
+    const { error } = await requireSupabase().rpc('submit_pro_verification', { p_cin: input.cin, p_front: front, p_back: back, p_selfie: selfie });
+    if (error) throw error;
+  },
+
+  async isAdmin() {
+    if (!useAuth.getState().userId) return false;
+    const { data, error } = await requireSupabase().rpc('is_admin');
+    if (error) throw error;
+    return data === true;
+  },
+
+  async adminListVerifications(status) {
+    const { data, error } = await requireSupabase().rpc('admin_list_verifications', { p_status: status });
+    if (error) throw error;
+    return ((data ?? []) as VerificationRow[]).map(
+      (r): VerificationRequest => ({
+        id: r.id,
+        proId: r.pro_id,
+        firstName: r.first_name,
+        lastName: r.last_name,
+        fullNameAr: r.full_name_ar,
+        categorySlug: r.category_slug,
+        areaKey: r.area_key ?? '',
+        phone: r.phone,
+        listingCreatedAt: r.listing_created_at,
+        cinNumber: r.cin_number,
+        frontPath: r.id_front_path,
+        backPath: r.id_back_path,
+        selfiePath: r.selfie_path,
+        status: r.status,
+        submittedAt: r.submitted_at,
+        reviewedAt: r.reviewed_at,
+        rejectionReason: r.rejection_reason,
+      }),
+    );
+  },
+
+  async adminReviewVerification(id, approve, reason) {
+    const { error } = await requireSupabase().rpc('admin_review_verification', { p_id: id, p_approve: approve, p_reason: reason ?? null });
+    if (error) throw error;
+  },
+
+  getVerificationPhotoUrls(paths) {
+    return signedUrls('pro-verification', paths);
   },
 };

@@ -232,3 +232,38 @@ export type Conversation = {
 };
 
 export type OutgoingMessage = { body?: string; imageUri?: string };
+
+// ── Pro identity verification ───────────────────────────────────────────────
+
+export type VerificationStatus = 'pending' | 'approved' | 'rejected';
+
+/** The signed-in pro's latest request. */
+export type MyVerification = {
+  status: VerificationStatus;
+  submittedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+};
+
+export type NewVerification = { cin: string; frontUri: string; backUri: string; selfieUri: string };
+
+/** A request as an admin reviews it. */
+export type VerificationRequest = {
+  id: string;
+  proId: string;
+  firstName: string;
+  lastName: string;
+  fullNameAr: string;
+  categorySlug: string;
+  areaKey: string;
+  phone: string | null;
+  listingCreatedAt: string;
+  cinNumber: string;
+  frontPath: string;
+  backPath: string;
+  selfiePath: string;
+  status: VerificationStatus;
+  submittedAt: string;
+  reviewedAt: string | null;
+  rejectionReason: string | null;
+};
