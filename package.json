@@ -59,7 +59,8 @@
     "doctor": "npx expo-doctor",
     "db:seed": "tsx scripts/generate-seed.ts",
     "db:test": "node scripts/db-test.mjs",
-    "simulate-pro": "tsx scripts/simulate-pro.ts"
+    "simulate-pro": "tsx scripts/simulate-pro.ts",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "private": true
 }
