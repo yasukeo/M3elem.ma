@@ -333,4 +333,17 @@ await exec('as pro-admin', as('authenticated', PRO));
 await check('admin: never reviews own listing', `select public.admin_review_verification((select id from public.admin_list_verifications() limit 1), true)`, (e) => /own_listing/.test(e?.message));
 await exec('back to pro role', `reset role; update public.profiles set role = 'pro' where id = '${PRO}'; delete from public.pro_verifications where status = 'pending';`);
 
+
+// ── Reviews from the app ──
+const DONE = `(select id from public.bookings where client_id = '${CLIENT}' and status = 'completed' and pro_id = ${MYPRO} limit 1)`;
+await exec('as client (review)', as('authenticated', CLIENT));
+await check('review: not rated yet', `select public.my_booking_review(${DONE}) r`, (r) => r[0].r === null);
+await check('review: rating out of range refused', `select public.submit_review(${DONE}, 6::smallint)`, (e) => /invalid_rating/.test(e?.message));
+await check('review: unknown language refused', `select public.submit_review(${DONE}, 5::smallint, 'Top', 'xx')`, (e) => /invalid_language/.test(e?.message));
+await check('review: client rates the finished job', `select public.submit_review(${DONE}, 4::smallint, 'Rapide et propre', 'fr') id`, (r) => typeof r[0].id === 'string');
+await check('review: app sees its own rating', `select public.my_booking_review(${DONE}) r`, (r) => r[0].r === 4);
+await check('review: twice is refused', `select public.submit_review(${DONE}, 5::smallint)`, (e) => /already_reviewed/.test(e?.message));
+await exec('as other (review)', as('authenticated', OTHER));
+await check('review: someone else cannot see who rated', `select public.my_booking_review(${DONE}) r`, (r) => r[0].r === null);
+
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
