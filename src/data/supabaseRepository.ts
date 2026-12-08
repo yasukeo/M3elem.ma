@@ -356,9 +356,11 @@ export const supabaseRepository: Repository = {
     const uid = useAuth.getState().userId;
     if (!uid) return null;
     const sb = requireSupabase();
-    const { data: own, error } = await sb.from('pros').select('id').eq('profile_id', uid).maybeSingle();
+    // Which account owns a listing is private: ask the server for ours.
+    const { data: ownId, error } = await sb.rpc('my_pro_id');
     if (error) throw error;
-    if (!own) return null;
+    if (!ownId) return null;
+    const own = { id: ownId as string };
     const { data, error: e2 } = await sb
       .from('pros_public')
       .select('id, first_name, last_name, category_slug, area_key, is_available, verified, rating_avg, reviews_count, jobs_done, travel_fee')

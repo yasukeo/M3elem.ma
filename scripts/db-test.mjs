@@ -136,7 +136,7 @@ await check('rating recomputed from reviews', `select reviews_count from public.
 
 // ── Pro mode: a user creates a listing, receives a request, accepts, drives, finishes ──
 const PRO = '33333333-3333-3333-3333-333333333333';
-const MYPRO = `(select id from public.pros where profile_id = '${PRO}')`;
+const MYPRO = '(select id from mypro_stash)';
 const SERVICES = JSON.stringify([
   { name: { fr: 'Réparation de fuite', ar: 'إصلاح تسرّب', en: 'Leak repair', es: 'Reparación de fuga' }, duration_min: 30, duration_max: 60, price_from: 160 },
   { name: { fr: 'Débouchage', ar: 'تسريح القنوات', en: 'Unblocking', es: 'Desatasco' }, duration_min: 45, duration_max: 90, price_from: 210 },
@@ -149,6 +149,8 @@ await check(
   `select public.become_pro('Yassine', 'Amrani', 'plombier', 'agdal', 6::smallint, array['darija','fr'], 40, '${SERVICES}'::jsonb, null, 'Plombier à Agdal.') id`,
   (r) => typeof r[0].id === 'string',
 );
+await exec('stash listing id', `reset role; create temp table mypro_stash as select id from public.pros where profile_id = '${PRO}'; grant select on mypro_stash to anon, authenticated;`);
+await exec('as pro (listing)', as('authenticated', PRO));
 await check('pro: only one listing per account', `select public.become_pro('Y', 'A', 'plombier', 'agdal', 1::smallint, '{}', 0, '${SERVICES}'::jsonb)`, (e) => e instanceof Error);
 await check('pro: listing is public, unverified, 2 services, phone stored', `select v.verified, v.price_from, (select count(*)::int from public.pro_services s where s.pro_id = v.id) n from public.pros_public v where v.id = ${MYPRO}`, (r) => r[0].verified === false && r[0].price_from === 160 && r[0].n === 2);
 await check('pro: profile role is pro', `select role from public.profiles where id = '${PRO}'`, (r) => r[0].role === 'pro');
@@ -263,5 +265,22 @@ await check('guard: at most 3 open jobs at once', `select public.create_booking(
 await exec('close them, spam the day', `reset role; update public.bookings set status = 'cancelled' where client_id = '${CLIENT}' and status in ('pending','confirmed','en_route','on_site'); insert into public.bookings (client_id, pro_id, service_id, status, address_text, location) select '${CLIENT}', ${MYPRO}, ${SVC}, 'cancelled', 'Rue Oued Ziz', extensions.st_setsrid(extensions.st_makepoint(-6.85, 33.99), 4326)::extensions.geography from generate_series(1, 10);`);
 await exec('as client (rate)', as('authenticated', CLIENT));
 await check('guard: at most 10 bookings a day', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85)`, (e) => /rate_limited/.test(e?.message));
+
+
+// ── Privacy ──
+await exec('as anon (privacy)', as('anon'));
+await check('anon: review authors stay private', `select author_id from public.reviews limit 1`, (e) => e instanceof Error);
+await check('anon: review text still public', `select count(*)::int n from public.reviews`, (r) => r[0].n > 0);
+await check('anon: listing owner account hidden', `select profile_id from public.pros limit 1`, (e) => e instanceof Error);
+await exec('as client (privacy)', as('authenticated', CLIENT));
+await check('client: cannot create a shop yet', `insert into public.shops (owner_id, name) values ('${CLIENT}', '{"fr":"x"}')`, (e) => e instanceof Error);
+await check('client: my_pro_id is null for a client', `select public.my_pro_id() id`, (r) => r[0].id === null);
+await exec('as pro (privacy)', as('authenticated', PRO));
+await check('pro: my_pro_id finds own listing', `select public.my_pro_id() = ${MYPRO} ok`, (r) => r[0].ok === true);
+await check('pro: travel fee capped', `update public.pros set travel_fee = 5000 where id = ${MYPRO}`, (e) => e instanceof Error);
+await check('pro: photo upload into own listing folder', `insert into storage.objects (bucket_id, name) values ('pro-photos', ${MYPRO}::text || '/a.jpg')`, (r) => Array.isArray(r));
+await check('pro: photo upload into another listing refused', `insert into storage.objects (bucket_id, name) values ('pro-photos', ${KARIM}::text || '/a.jpg')`, (e) => e instanceof Error);
+await check('pro: avatar upload still works next to the pro-photos rule', `insert into storage.objects (bucket_id, name) values ('avatars', '${PRO}/me.jpg')`, (r) => Array.isArray(r));
+await check('pro: odd folder name in another bucket is refused cleanly', `insert into storage.objects (bucket_id, name) values ('avatars', 'not-a-uuid/me.jpg')`, (e) => e instanceof Error && /row-level security/.test(e.message));
 
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
