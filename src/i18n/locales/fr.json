@@ -270,7 +270,12 @@
     "error": "La réservation n’a pas pu être envoyée. Vérifiez votre connexion.",
     "photosCount_one": "{{count}} photo",
     "photosCount_other": "{{count}} photos",
-    "ownListing": "Vous ne pouvez pas réserver votre propre fiche."
+    "ownListing": "Vous ne pouvez pas réserver votre propre fiche.",
+    "errProUnavailable": "Ce pro est en pause. Choisissez un créneau plus tard, ou un autre pro.",
+    "errTooManyActive": "Vous avez déjà 3 demandes en cours. Terminez ou annulez-en une d’abord.",
+    "errRateLimited": "Trop de demandes aujourd’hui. Réessayez demain.",
+    "errTooFar": "Cette adresse est trop loin de ce pro.",
+    "errAddress": "Vérifiez l’adresse : elle est trop courte ou trop longue."
   },
   "proMode": {
     "tabRequests": "Demandes",

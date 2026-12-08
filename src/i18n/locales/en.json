@@ -270,7 +270,12 @@
     "error": "The booking couldn’t be sent. Check your connection.",
     "photosCount_one": "{{count}} photo",
     "photosCount_other": "{{count}} photos",
-    "ownListing": "You can’t book your own listing."
+    "ownListing": "You can’t book your own listing.",
+    "errProUnavailable": "This pro is paused. Pick a later slot, or another pro.",
+    "errTooManyActive": "You already have 3 requests in progress. Finish or cancel one first.",
+    "errRateLimited": "Too many requests today. Try again tomorrow.",
+    "errTooFar": "This address is too far from this pro.",
+    "errAddress": "Check the address: it’s too short or too long."
   },
   "proMode": {
     "tabRequests": "Requests",

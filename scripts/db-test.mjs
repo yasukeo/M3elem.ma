@@ -154,6 +154,12 @@ await check('pro: listing is public, unverified, 2 services, phone stored', `sel
 await check('pro: profile role is pro', `select role from public.profiles where id = '${PRO}'`, (r) => r[0].role === 'pro');
 await check('pro: cannot book own listing', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'x', 33.99, -6.85)`, (e) => e instanceof Error);
 await check('pro: availability toggle', `update public.pros set is_available = false where id = ${MYPRO} returning is_available`, (r) => r[0].is_available === false);
+await exec('as client (unavailable pro)', as('authenticated', CLIENT));
+await check('client: cannot book a paused pro for now', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'Rue Oued Ziz', 33.99529, -6.848845)`, (e) => e instanceof Error && /pro_unavailable/.test(e.message));
+await check('client: can schedule a paused pro', `select public.create_booking(${MYPRO}, (select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1), 'Rue Oued Ziz', 33.99529, -6.848845, null, null, '{}', now() + interval '1 day') id`, (r) => typeof r[0].id === 'string');
+await exec('remove the scheduled test job', `reset role; delete from public.bookings where pro_id = ${MYPRO} and scheduled_at is not null;`);
+await exec('as pro (back on duty)', as('authenticated', PRO));
+await check('pro: back on duty', `update public.pros set is_available = true where id = ${MYPRO} returning is_available`, (r) => r[0].is_available === true);
 await check('pro: cannot self-verify', `update public.pros set verified = true where id = ${MYPRO}`, (e) => e instanceof Error);
 
 await exec('as client (pro flow)', as('authenticated', CLIENT));
@@ -177,7 +183,7 @@ await check('pro: cannot complete before the code', `select public.complete_book
 
 await exec('as client (code)', as('authenticated', CLIENT));
 await check('client: sees the decline as the pro’s', `select cancelled_by_pro from public.bookings_view where pro_id = ${MYPRO} and status = 'cancelled'`, (r) => r[0].cancelled_by_pro === true);
-await check('client: sees the pro moving', `select lat from public.pro_live_locations where pro_id = ${MYPRO}`, (r) => r[0].lat === 33.996);
+await check('client: pro position hidden once on site (only shared while driving)', `select count(*)::int n from public.pro_live_locations where pro_id = ${MYPRO}`, (r) => r[0].n === 0);
 await exec('stash code', `reset role; create temp table code_stash as select s.security_code from public.booking_secrets s join public.bookings b on b.id = s.booking_id where b.pro_id = ${MYPRO} and b.status = 'on_site'; grant select on code_stash to authenticated;`);
 
 await exec('as pro (finish)', as('authenticated', PRO));
@@ -241,5 +247,21 @@ await check('pro: locked after 5 wrong codes, even with the right one', `select 
 await exec('lock expires', `reset role; update public.booking_secrets set locked_until = now() - interval '1 second' where booking_id = ${JOB};`);
 await exec('as pro (after lock)', as('authenticated', PRO));
 await check('pro: right code works once the lock is over', `select public.verify_security_code(${JOB}, (select c from code_stash2)) ok`, (r) => r[0].ok === true);
+
+
+// ── Booking guards ──
+const SVC = `(select id from public.pro_services where pro_id = ${MYPRO} order by sort limit 1)`;
+await exec('as client (guards)', as('authenticated', CLIENT));
+await check('guard: address too short', `select public.create_booking(${MYPRO}, ${SVC}, 'a', 33.99, -6.85)`, (e) => /invalid_address/.test(e?.message));
+await check('guard: impossible coordinates', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 133.99, -6.85)`, (e) => /invalid_location/.test(e?.message));
+await check('guard: too far from the pro', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue de Paris', 48.85, 2.35)`, (e) => /too_far/.test(e?.message));
+await check('guard: scheduled more than 30 days ahead', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85, null, null, '{}', now() + interval '40 days')`, (e) => /scheduled_too_far/.test(e?.message));
+await check('guard: more than 6 photos', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85, null, null, array['${CLIENT}/1','${CLIENT}/2','${CLIENT}/3','${CLIENT}/4','${CLIENT}/5','${CLIENT}/6','${CLIENT}/7'])`, (e) => /too_many_photos/.test(e?.message));
+await exec('fill open jobs', `reset role; insert into public.bookings (client_id, pro_id, service_id, status, address_text, location) select '${CLIENT}', ${MYPRO}, ${SVC}, 'pending', 'Rue Oued Ziz', extensions.st_setsrid(extensions.st_makepoint(-6.85, 33.99), 4326)::extensions.geography from generate_series(1, 3);`);
+await exec('as client (limits)', as('authenticated', CLIENT));
+await check('guard: at most 3 open jobs at once', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85)`, (e) => /too_many_active/.test(e?.message));
+await exec('close them, spam the day', `reset role; update public.bookings set status = 'cancelled' where client_id = '${CLIENT}' and status in ('pending','confirmed','en_route','on_site'); insert into public.bookings (client_id, pro_id, service_id, status, address_text, location) select '${CLIENT}', ${MYPRO}, ${SVC}, 'cancelled', 'Rue Oued Ziz', extensions.st_setsrid(extensions.st_makepoint(-6.85, 33.99), 4326)::extensions.geography from generate_series(1, 10);`);
+await exec('as client (rate)', as('authenticated', CLIENT));
+await check('guard: at most 10 bookings a day', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85)`, (e) => /rate_limited/.test(e?.message));
 
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');

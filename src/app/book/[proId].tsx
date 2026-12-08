@@ -18,6 +18,7 @@ import type { NearbyPro } from '@/data/types';
 import { useIsRTL } from '@/i18n/direction';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay, initials, isSameDay, weekdayShort } from '@/lib/format';
+import { serverErrorCode } from '@/lib/errors';
 import { useAuth } from '@/stores/auth';
 import { useUserLocation } from '@/stores/location';
 import { colors, radii, screenPadding, shadows, space } from '@/theme';
@@ -213,8 +214,16 @@ export default function BookingFlow() {
       showToast(l.t('booking.confirmedToast'));
       router.replace({ pathname: '/tracking/[id]', params: { id: booking.id } });
     } catch (e) {
-      const message = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? '');
-      showToast(message.includes('own_listing') ? l.t('booking.ownListing') : l.t('booking.error'));
+      const code = serverErrorCode(e);
+      const known: Record<string, string> = {
+        own_listing: l.t('booking.ownListing'),
+        pro_unavailable: l.t('booking.errProUnavailable'),
+        too_many_active: l.t('booking.errTooManyActive'),
+        rate_limited: l.t('booking.errRateLimited'),
+        too_far: l.t('booking.errTooFar'),
+        invalid_address: l.t('booking.errAddress'),
+      };
+      showToast(known[code] ?? l.t('booking.error'));
     }
   };
 

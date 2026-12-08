@@ -270,7 +270,12 @@
     "error": "No se ha podido enviar la reserva. Comprueba tu conexión.",
     "photosCount_one": "{{count}} foto",
     "photosCount_other": "{{count}} fotos",
-    "ownListing": "No puedes reservar tu propia ficha."
+    "ownListing": "No puedes reservar tu propia ficha.",
+    "errProUnavailable": "Este profesional está en pausa. Elige una hora más tarde u otro profesional.",
+    "errTooManyActive": "Ya tienes 3 solicitudes en curso. Termina o cancela una primero.",
+    "errRateLimited": "Demasiadas solicitudes hoy. Vuelve a intentarlo mañana.",
+    "errTooFar": "Esta dirección está demasiado lejos de este profesional.",
+    "errAddress": "Revisa la dirección: es demasiado corta o demasiado larga."
   },
   "proMode": {
     "tabRequests": "Solicitudes",

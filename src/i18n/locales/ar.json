@@ -306,7 +306,12 @@
     "photosCount_few": "{{count}} صور",
     "photosCount_many": "{{count}} صورة",
     "photosCount_other": "{{count}} صورة",
-    "ownListing": "لا يمكنك حجز ملفك الخاص."
+    "ownListing": "لا يمكنك حجز ملفك الخاص.",
+    "errProUnavailable": "هذا الحرفي في استراحة. اختر موعداً لاحقاً أو حرفياً آخر.",
+    "errTooManyActive": "لديك 3 طلبات جارية. أنهِ أو ألغِ واحداً أولاً.",
+    "errRateLimited": "طلبات كثيرة اليوم. أعد المحاولة غداً.",
+    "errTooFar": "هذا العنوان بعيد جداً عن هذا الحرفي.",
+    "errAddress": "تحقّق من العنوان: إنه قصير جداً أو طويل جداً."
   },
   "proMode": {
     "tabRequests": "الطلبات",
