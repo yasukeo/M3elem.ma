@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
-  backgroundColor: '#F5F6FA',
+  backgroundColor: '#EEF1F8',
   ios: {
     bundleIdentifier: appConfig.iosBundleId,
     supportsTablet: false,
@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: appConfig.androidPackage,
     adaptiveIcon: {
-      backgroundColor: '#6050DC',
+      backgroundColor: '#2340F0',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
@@ -44,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         image: './assets/splash-icon.png',
         imageWidth: 120,
-        backgroundColor: '#6050DC',
+        backgroundColor: '#2340F0',
       },
     ],
     [
@@ -66,7 +66,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-image-picker',
       {
         photosPermission: 'Ajoutez des photos du problème pour aider le pro à préparer son intervention.',
-        cameraPermission: 'Prenez une photo du problème pour aider le pro à préparer son intervention.',
+        cameraPermission:
+          'L’appareil photo sert à photographier le problème pour le pro, ou votre CIN et un selfie pour vérifier votre compte pro.',
+        // The app never records video or sound: don't ask for the microphone.
+        microphonePermission: false,
       },
     ],
   ],
