@@ -167,7 +167,8 @@
     "findAnother": "Buscar otro profesional",
     "arrivesAt": "{{name}} llega hacia las {{time}}",
     "minUnit": "min",
-    "codeFor": "Dáselo a {{name}} cuando llegue"
+    "codeFor": "Dáselo a {{name}} cuando llegue",
+    "cancelFailed": "No se puede cancelar: puede que el profesional ya haya llegado. Llámale o escríbele."
   },
   "bookings": {
     "title": "Reservas",

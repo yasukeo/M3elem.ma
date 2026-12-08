@@ -86,8 +86,13 @@ export default function Tracking() {
         text: l.t('tracking.confirmCancel'),
         style: 'destructive',
         onPress: async () => {
-          await cancel.mutateAsync(booking.id);
-          router.replace('/(tabs)/bookings');
+          try {
+            await cancel.mutateAsync(booking.id);
+            router.replace('/(tabs)/bookings');
+          } catch {
+            // Usually the pro has just arrived: the job can no longer be cancelled here.
+            showToast(l.t('tracking.cancelFailed'));
+          }
         },
       },
     ]);
@@ -202,7 +207,7 @@ export default function Tracking() {
             </View>
             {ongoing ? (
               <View style={styles.actions}>
-                <IconButton icon={Phone} label={l.t('tracking.call')} variant="primary" size={44} onPress={() => void onCall()} />
+                {feed.status !== 'pending' ? <IconButton icon={Phone} label={l.t('tracking.call')} variant="primary" size={44} onPress={() => void onCall()} /> : null}
                 <IconButton icon={ShareIcon} label={l.t('tracking.share')} variant="fill" size={44} onPress={onShare} />
                 <IconButton
                   icon={MessageSquare}

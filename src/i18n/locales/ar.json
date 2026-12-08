@@ -199,7 +199,8 @@
     "findAnother": "ابحث عن حرفي آخر",
     "arrivesAt": "يصل {{name}} حوالي {{time}}",
     "minUnit": "د",
-    "codeFor": "أعطه لـ{{name}} عند وصوله"
+    "codeFor": "أعطه لـ{{name}} عند وصوله",
+    "cancelFailed": "تعذّر الإلغاء: ربما وصل الحرفي بالفعل. اتصل به أو راسله."
   },
   "bookings": {
     "title": "حجوزاتي",

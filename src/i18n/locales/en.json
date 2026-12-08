@@ -167,7 +167,8 @@
     "findAnother": "Find another pro",
     "arrivesAt": "{{name}} arrives around {{time}}",
     "minUnit": "min",
-    "codeFor": "Give it to {{name}} when they arrive"
+    "codeFor": "Give it to {{name}} when they arrive",
+    "cancelFailed": "Couldn’t cancel: the pro may already be here. Call or message them."
   },
   "bookings": {
     "title": "Bookings",

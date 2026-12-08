@@ -167,7 +167,8 @@
     "findAnother": "Trouver un autre pro",
     "arrivesAt": "{{name}} arrive vers {{time}}",
     "minUnit": "min",
-    "codeFor": "À donner à {{name}} à son arrivée"
+    "codeFor": "À donner à {{name}} à son arrivée",
+    "cancelFailed": "Annulation impossible : le pro est peut-être déjà arrivé. Appelez-le ou écrivez-lui."
   },
   "bookings": {
     "title": "Réservations",
