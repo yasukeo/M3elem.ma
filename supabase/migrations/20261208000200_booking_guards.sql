@@ -85,10 +85,11 @@ grant execute on function public.create_booking to authenticated, service_role;
 
 -- A client sees where the pro is only while the pro is driving to them,
 -- not hours before a scheduled job (the pro may be with someone else).
-drop policy "live location: client of ongoing booking" on public.pro_live_locations;
-create policy "live location: client while pro is on the way" on public.pro_live_locations for select to authenticated
+alter policy "live location: client of ongoing booking" on public.pro_live_locations
   using (exists (
     select 1 from public.bookings b
     where b.pro_id = pro_live_locations.pro_id and b.client_id = auth.uid()
       and b.status = 'en_route'
   ));
+alter policy "live location: client of ongoing booking" on public.pro_live_locations
+  rename to "live location: client while pro is on the way";
