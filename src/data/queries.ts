@@ -388,6 +388,24 @@ export function useSubmitReview(bookingId: string, proId: string) {
   });
 }
 
+// ── Own profile ─────────────────────────────────────────────────────────────
+
+export function useMyProfile() {
+  const userId = useAuth((s) => s.userId);
+  return useQuery({ queryKey: ['profile', 'me', userId] as const, queryFn: () => repo.getMyProfile(), enabled: !!userId });
+}
+
+export function useUpdateMyProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ firstName, lastName }: { firstName: string; lastName: string }) => repo.updateMyProfile(firstName, lastName),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['profile', 'me'] });
+      void qc.invalidateQueries({ queryKey: ['chat', 'inbox'] });
+    },
+  });
+}
+
 export type { Conversation };
 
 export const isLiveBackend = repo.live;

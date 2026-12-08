@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
-import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, RotateCcw, ShieldCheck, User, type LucideIcon } from 'lucide-react-native';
+import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, Pencil, RotateCcw, ShieldCheck, User, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StarTile } from '@/components/brand/StarTile';
 import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
 import { LanguageOption } from '@/components/LanguageOption';
-import { Button, Card, Divider, Icon, PressableScale, showToast, Text } from '@/components/ui';
+import { Button, Card, Divider, Icon, IconButton, PressableScale, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
 import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
 import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
-import { isLiveBackend, useIsAdmin, useMyPro } from '@/data/queries';
+import { isLiveBackend, useIsAdmin, useMyPro, useMyProfile } from '@/data/queries';
+import { NameSheet } from '@/features/profile/NameSheet';
 import { useL10n } from '@/i18n/useL10n';
 import { formatPhone } from '@/lib/phone';
 import { signOut, useAuth } from '@/stores/auth';
@@ -45,6 +47,9 @@ export default function Profile() {
   const auth = useAuth();
   const { data: myPro } = useMyPro();
   const isAdmin = useIsAdmin();
+  const { data: me } = useMyProfile();
+  const fullName = [me?.firstName, me?.lastName].filter(Boolean).join(' ');
+  const [editing, setEditing] = useState(false);
 
   const toPro = async () => {
     await saveSettings({ mode: 'pro' });
@@ -69,10 +74,17 @@ export default function Profile() {
             <Icon icon={User} size={26} color="white" />
           </StarTile>
           <View style={styles.flex}>
-            {auth.status === 'signedIn' && auth.phone ? (
-              <Text variant="small" color="muted">
-                {l.t('auth.signedInAs', { phone: formatPhone(auth.phone) })}
-              </Text>
+            {auth.status === 'signedIn' ? (
+              <>
+                <Text variant="h3" weight={800} numberOfLines={1}>
+                  {fullName || l.t('profile.addName')}
+                </Text>
+                {auth.phone ? (
+                  <Text variant="small" color="muted" ltr>
+                    {formatPhone(auth.phone)}
+                  </Text>
+                ) : null}
+              </>
             ) : (
               <>
                 <Text variant="h3" weight={800}>
@@ -84,6 +96,9 @@ export default function Profile() {
               </>
             )}
           </View>
+          {auth.status === 'signedIn' ? (
+            <IconButton icon={Pencil} label={l.t('profile.editName')} variant="soft" size={42} onPress={() => setEditing(true)} />
+          ) : null}
         </Card>
         {auth.status === 'signedIn' ? (
           <Button label={l.t('auth.signOut')} variant="outline" size="md" iconStart={LogOut} onPress={() => void signOut()} />
@@ -136,6 +151,8 @@ export default function Profile() {
             }}
           />
         </Card>
+
+        <NameSheet visible={editing} initial={me ?? { firstName: '', lastName: '' }} onClose={() => setEditing(false)} />
 
         <Text variant="caption" color="muted" align="center" weight={500}>
           {appConfig.name} · {l.t('profile.version', { version: appConfig.version })}

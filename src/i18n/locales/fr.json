@@ -200,7 +200,16 @@
     "becomePro": "Vous êtes un pro ? Rejoignez {{app}}",
     "replayOnboarding": "Revoir l'écran d'accueil",
     "version": "Version {{version}}",
-    "restartNote": "L'application redémarre pour passer en mise en page de droite à gauche."
+    "restartNote": "L'application redémarre pour passer en mise en page de droite à gauche.",
+    "addName": "Ajoutez votre prénom",
+    "editName": "Modifier mon nom",
+    "nameTitle": "Comment vous appeler ?",
+    "nameBody": "Votre prénom aide le pro à vous reconnaître. Vos avis s’affichent avec votre prénom et l’initiale du nom.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "save": "Enregistrer",
+    "saved": "C’est enregistré.",
+    "saveError": "Enregistrement impossible. Réessayez."
   },
   "spokenLanguages": {
     "darija": "Darija",

@@ -200,7 +200,16 @@
     "becomePro": "¿Eres profesional? Únete a {{app}}",
     "replayOnboarding": "Ver de nuevo la pantalla de bienvenida",
     "version": "Versión {{version}}",
-    "restartNote": "La aplicación se reinicia para pasar al diseño de derecha a izquierda."
+    "restartNote": "La aplicación se reinicia para pasar al diseño de derecha a izquierda.",
+    "addName": "Añade tu nombre",
+    "editName": "Editar mi nombre",
+    "nameTitle": "¿Cómo te llamamos?",
+    "nameBody": "Tu nombre ayuda al profesional a reconocerte. Tus opiniones muestran tu nombre y la inicial del apellido.",
+    "firstName": "Nombre",
+    "lastName": "Apellido",
+    "save": "Guardar",
+    "saved": "Guardado.",
+    "saveError": "No se ha podido guardar. Inténtalo de nuevo."
   },
   "spokenLanguages": {
     "darija": "Darija",

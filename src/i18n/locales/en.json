@@ -200,7 +200,16 @@
     "becomePro": "Are you a pro? Join {{app}}",
     "replayOnboarding": "Show the welcome screen again",
     "version": "Version {{version}}",
-    "restartNote": "The app restarts to switch to a right-to-left layout."
+    "restartNote": "The app restarts to switch to a right-to-left layout.",
+    "addName": "Add your first name",
+    "editName": "Edit my name",
+    "nameTitle": "What should we call you?",
+    "nameBody": "Your first name helps the pro recognise you. Your reviews show your first name and last initial.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "save": "Save",
+    "saved": "Saved.",
+    "saveError": "Couldn’t save. Try again."
   },
   "spokenLanguages": {
     "darija": "Darija",

@@ -93,4 +93,8 @@ export interface Repository {
   /** The rating this client gave to a booking, or null. */
   getMyReview(bookingId: string): Promise<number | null>;
   submitReview(bookingId: string, rating: number, body: string, language: string): Promise<void>;
+
+  // ── The signed-in user's own profile ──
+  getMyProfile(): Promise<{ firstName: string; lastName: string } | null>;
+  updateMyProfile(firstName: string, lastName: string): Promise<void>;
 }

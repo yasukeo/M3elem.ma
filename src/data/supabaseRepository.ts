@@ -661,4 +661,23 @@ export const supabaseRepository: Repository = {
     });
     if (error) throw error;
   },
+
+  // ── Own profile ───────────────────────────────────────────────────────────
+  async getMyProfile() {
+    const uid = useAuth.getState().userId;
+    if (!uid) return null;
+    const { data, error } = await requireSupabase().from('profiles').select('first_name, last_name').eq('id', uid).maybeSingle();
+    if (error) throw error;
+    return data ? { firstName: data.first_name ?? '', lastName: data.last_name ?? '' } : null;
+  },
+
+  async updateMyProfile(firstName, lastName) {
+    const uid = useAuth.getState().userId;
+    if (!uid) throw new Error('not_authenticated');
+    const { error } = await requireSupabase()
+      .from('profiles')
+      .update({ first_name: firstName.trim().slice(0, 40) || null, last_name: lastName.trim().slice(0, 40) || null })
+      .eq('id', uid);
+    if (error) throw error;
+  },
 };
