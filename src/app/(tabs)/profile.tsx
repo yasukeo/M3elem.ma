@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, Pencil, RotateCcw, ShieldCheck, User, type LucideIcon } from 'lucide-react-native';
+import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, Pencil, RotateCcw, ShieldCheck, Trash2, User, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
 import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
 import { isLiveBackend, useIsAdmin, useMyPro, useMyProfile } from '@/data/queries';
 import { NameSheet } from '@/features/profile/NameSheet';
+import { useDeleteAccount } from '@/features/profile/useDeleteAccount';
 import { useL10n } from '@/i18n/useL10n';
 import { formatPhone } from '@/lib/phone';
 import { signOut, useAuth } from '@/stores/auth';
@@ -50,6 +51,7 @@ export default function Profile() {
   const { data: me } = useMyProfile();
   const fullName = [me?.firstName, me?.lastName].filter(Boolean).join(' ');
   const [editing, setEditing] = useState(false);
+  const deletion = useDeleteAccount();
 
   const toPro = async () => {
     await saveSettings({ mode: 'pro' });
@@ -151,6 +153,10 @@ export default function Profile() {
             }}
           />
         </Card>
+
+        {auth.status === 'signedIn' ? (
+          <Button label={l.t('account.delete')} variant="danger" size="md" iconStart={Trash2} loading={deletion.busy} onPress={deletion.ask} />
+        ) : null}
 
         <NameSheet visible={editing} initial={me ?? { firstName: '', lastName: '' }} onClose={() => setEditing(false)} />
 

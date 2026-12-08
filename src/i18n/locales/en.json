@@ -501,5 +501,14 @@
     "thanks": "Thanks, your review helps other clients.",
     "already": "You already rated this job.",
     "error": "Your review couldn’t be posted. Try again."
+  },
+  "account": {
+    "delete": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your profile, bookings, messages and photos will be erased. If you’re a pro, your listing is removed and your ID documents deleted. This can’t be undone.",
+    "deleteConfirm": "Delete for good",
+    "deleted": "Your account has been deleted.",
+    "errActiveJobs": "Finish or cancel your ongoing jobs before deleting your account.",
+    "errDelete": "Deletion failed. Try again or contact support."
   }
 }

@@ -501,5 +501,14 @@
     "thanks": "Gracias, tu opinión ayuda a otros clientes.",
     "already": "Ya has valorado este trabajo.",
     "error": "No se ha podido publicar tu opinión. Inténtalo de nuevo."
+  },
+  "account": {
+    "delete": "Eliminar mi cuenta",
+    "deleteTitle": "¿Eliminar tu cuenta?",
+    "deleteBody": "Se borrarán tu perfil, tus reservas, tus mensajes y tus fotos. Si eres profesional, tu ficha se retira y tus documentos de identidad se eliminan. No se puede deshacer.",
+    "deleteConfirm": "Eliminar definitivamente",
+    "deleted": "Tu cuenta ha sido eliminada.",
+    "errActiveJobs": "Termina o cancela tus trabajos en curso antes de eliminar tu cuenta.",
+    "errDelete": "No se ha podido eliminar. Inténtalo de nuevo o contacta con soporte."
   }
 }

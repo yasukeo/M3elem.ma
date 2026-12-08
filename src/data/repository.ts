@@ -97,4 +97,6 @@ export interface Repository {
   // ── The signed-in user's own profile ──
   getMyProfile(): Promise<{ firstName: string; lastName: string } | null>;
   updateMyProfile(firstName: string, lastName: string): Promise<void>;
+  /** Deletes the account and its files (server side); signs out locally on success. */
+  deleteAccount(): Promise<void>;
 }

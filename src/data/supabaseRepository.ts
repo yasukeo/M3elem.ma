@@ -680,4 +680,16 @@ export const supabaseRepository: Repository = {
       .eq('id', uid);
     if (error) throw error;
   },
+
+  async deleteAccount() {
+    const sb = requireSupabase();
+    const { error } = await sb.functions.invoke('delete-account', { method: 'POST' });
+    if (error) {
+      // FunctionsHttpError carries the JSON body: surface its code ('active_jobs', …).
+      const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+      throw new Error((body as { error?: string } | null)?.error ?? 'delete_failed');
+    }
+    // The user no longer exists: drop the local session.
+    await sb.auth.signOut({ scope: 'local' });
+  },
 };

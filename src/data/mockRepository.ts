@@ -260,4 +260,12 @@ export const mockRepository: Repository = {
     myProfile = { firstName: firstName.trim(), lastName: lastName.trim() };
     return tick(undefined);
   },
+
+  async deleteAccount() {
+    bookings.length = 0;
+    messages.length = 0;
+    myRatings.clear();
+    myProfile = { firstName: '', lastName: '' };
+    return tick(undefined);
+  },
 };

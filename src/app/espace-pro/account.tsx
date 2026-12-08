@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { BadgeCheck, ChevronRight, Eye, LogOut, Repeat, ShieldAlert, Star, type LucideIcon } from 'lucide-react-native';
+import { BadgeCheck, ChevronRight, Eye, LogOut, Repeat, ShieldAlert, Star, Trash2, type LucideIcon } from 'lucide-react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ArchFrame } from '@/components/brand/ArchFrame';
 import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
-import { Icon, PressableScale, Tag, Text } from '@/components/ui';
+import { Button, Icon, PressableScale, Tag, Text } from '@/components/ui';
 import { useMyPro } from '@/data/queries';
+import { useDeleteAccount } from '@/features/profile/useDeleteAccount';
 import { useL10n } from '@/i18n/useL10n';
 import { initials } from '@/lib/format';
 import { formatPhone } from '@/lib/phone';
@@ -33,6 +34,7 @@ export default function ProAccount() {
   const l = useL10n();
   const { data: myPro } = useMyPro();
   const phone = useAuth((s) => s.phone);
+  const deletion = useDeleteAccount();
   if (!myPro) return null;
 
   const toClient = async () => {
@@ -90,6 +92,8 @@ export default function ProAccount() {
             }}
           />
         </Animated.View>
+
+        <Button label={l.t('account.delete')} variant="danger" size="md" iconStart={Trash2} loading={deletion.busy} onPress={deletion.ask} />
       </ScrollView>
     </SafeAreaView>
   );

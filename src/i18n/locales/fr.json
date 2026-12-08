@@ -501,5 +501,14 @@
     "thanks": "Merci, votre avis aide les autres clients.",
     "already": "Vous avez déjà noté cette intervention.",
     "error": "Votre avis n’a pas pu être publié. Réessayez."
+  },
+  "account": {
+    "delete": "Supprimer mon compte",
+    "deleteTitle": "Supprimer votre compte ?",
+    "deleteBody": "Votre profil, vos réservations, vos messages et vos photos seront effacés. Si vous êtes pro, votre fiche sera retirée et vos documents d’identité supprimés. C’est définitif.",
+    "deleteConfirm": "Supprimer définitivement",
+    "deleted": "Votre compte a été supprimé.",
+    "errActiveJobs": "Terminez ou annulez vos interventions en cours avant de supprimer votre compte.",
+    "errDelete": "La suppression a échoué. Réessayez ou contactez le support."
   }
 }
