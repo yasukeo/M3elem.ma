@@ -275,7 +275,8 @@
     "errTooManyActive": "You already have 3 requests in progress. Finish or cancel one first.",
     "errRateLimited": "Too many requests today. Try again tomorrow.",
     "errTooFar": "This address is too far from this pro.",
-    "errAddress": "Check the address: it’s too short or too long."
+    "errAddress": "Check the address: it’s too short or too long.",
+    "pinHint": "Move the map to put the pin on your door"
   },
   "proMode": {
     "tabRequests": "Requests",

@@ -275,7 +275,8 @@
     "errTooManyActive": "Vous avez déjà 3 demandes en cours. Terminez ou annulez-en une d’abord.",
     "errRateLimited": "Trop de demandes aujourd’hui. Réessayez demain.",
     "errTooFar": "Cette adresse est trop loin de ce pro.",
-    "errAddress": "Vérifiez l’adresse : elle est trop courte ou trop longue."
+    "errAddress": "Vérifiez l’adresse : elle est trop courte ou trop longue.",
+    "pinHint": "Déplacez la carte pour placer l’épingle sur votre porte"
   },
   "proMode": {
     "tabRequests": "Demandes",

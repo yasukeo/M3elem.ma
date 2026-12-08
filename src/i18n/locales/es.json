@@ -275,7 +275,8 @@
     "errTooManyActive": "Ya tienes 3 solicitudes en curso. Termina o cancela una primero.",
     "errRateLimited": "Demasiadas solicitudes hoy. Vuelve a intentarlo mañana.",
     "errTooFar": "Esta dirección está demasiado lejos de este profesional.",
-    "errAddress": "Revisa la dirección: es demasiado corta o demasiado larga."
+    "errAddress": "Revisa la dirección: es demasiado corta o demasiado larga.",
+    "pinHint": "Mueve el mapa para poner el pin en tu puerta"
   },
   "proMode": {
     "tabRequests": "Solicitudes",

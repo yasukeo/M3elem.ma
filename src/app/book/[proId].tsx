@@ -3,14 +3,15 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowRight, CalendarClock, Camera, Check, ChevronLeft, LocateFixed, Plus, X, Zap, type LucideIcon } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { type Region } from 'react-native-maps';
 import Animated, { FadeIn, FadeInRight, FadeInLeft, LinearTransition } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { baseMapProps } from '@/components/map/mapStyle';
-import { UserDot } from '@/components/map/Markers';
+import { HomePin } from '@/components/map/Markers';
+import type { LatLng } from '@/lib/geo';
 import { ArchFrame } from '@/components/brand/ArchFrame';
 import { Button, Card, Divider, HList, Icon, IconButton, PressableScale, showToast, Text, TextField } from '@/components/ui';
 import { useCreateBooking, usePro } from '@/data/queries';
@@ -125,6 +126,10 @@ export default function BookingFlow() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [address, setAddress] = useState('');
   const [addressDetails, setAddressDetails] = useState('');
+  // Where the pro must go: starts at the device position, the client moves the map to their door.
+  const [pin, setPin] = useState<LatLng>(coords);
+  const addressTyped = useRef(false);
+  const mapRef = useRef<MapView>(null);
   const [locating, setLocating] = useState(false);
   const [when, setWhen] = useState<When>({ mode: 'now' });
 
@@ -180,10 +185,11 @@ export default function BookingFlow() {
       { text: l.t('common.close'), style: 'cancel' },
     ]);
 
-  const fillFromLocation = async () => {
+  /** Fills the address field from a point on the map. */
+  const describe = async (point: LatLng) => {
     setLocating(true);
     try {
-      const [place] = await Location.reverseGeocodeAsync(coords);
+      const [place] = await Location.reverseGeocodeAsync(point);
       const street = [place?.streetNumber, place?.street].filter(Boolean).join(' ');
       const parts = [street, place?.district ?? l.areaName(areaKey), place?.city ?? ''].filter(Boolean);
       setAddress(parts.join(isRTL ? '، ' : ', ') || l.areaLabel(areaKey));
@@ -192,6 +198,20 @@ export default function BookingFlow() {
     } finally {
       setLocating(false);
     }
+  };
+
+  const fillFromLocation = async () => {
+    addressTyped.current = false;
+    setPin(coords);
+    mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.004, longitudeDelta: 0.004 }, 400);
+    await describe(coords);
+  };
+
+  // The map moved under the fixed pin: that is the new destination.
+  const onPinMoved = (r: Region) => {
+    const next = { latitude: r.latitude, longitude: r.longitude };
+    setPin(next);
+    if (!addressTyped.current) void describe(next);
   };
 
   const confirm = async () => {
@@ -208,7 +228,7 @@ export default function BookingFlow() {
         photoUris: photos,
         addressText: address.trim(),
         addressDetails,
-        destination: coords,
+        destination: pin,
         scheduledAt: scheduledAt?.toISOString() ?? null,
       });
       showToast(l.t('booking.confirmedToast'));
@@ -326,17 +346,24 @@ export default function BookingFlow() {
                 </Text>
                 <View style={styles.mapCard}>
                   <MapView
+                    ref={mapRef}
                     style={StyleSheet.absoluteFill}
                     {...baseMapProps}
-                    scrollEnabled={false}
-                    zoomEnabled={false}
-                    initialRegion={{ ...coords, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
-                    pointerEvents="none"
-                  >
-                    <Marker coordinate={coords} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-                      <UserDot />
-                    </Marker>
-                  </MapView>
+                    rotateEnabled={false}
+                    pitchEnabled={false}
+                    initialRegion={{ ...pin, latitudeDelta: 0.004, longitudeDelta: 0.004 }}
+                    onRegionChangeComplete={onPinMoved}
+                    accessibilityLabel={l.t('booking.pinHint')}
+                  />
+                  {/* Fixed pin: its tip marks the centre of the map. */}
+                  <View style={styles.pin} pointerEvents="none">
+                    <HomePin />
+                  </View>
+                  <View style={styles.pinHint} pointerEvents="none">
+                    <Text variant="caption" weight={600} color="white" numberOfLines={1}>
+                      {l.t('booking.pinHint')}
+                    </Text>
+                  </View>
                 </View>
                 <Button
                   label={l.t('booking.useMyPosition')}
@@ -347,7 +374,16 @@ export default function BookingFlow() {
                   loading={locating}
                   style={styles.locate}
                 />
-                <TextField label={l.t('booking.addressLabel')} value={address} onChangeText={setAddress} placeholder={l.t('booking.addressPlaceholder')} maxLength={200} />
+                <TextField
+                  label={l.t('booking.addressLabel')}
+                  value={address}
+                  onChangeText={(v) => {
+                    addressTyped.current = true;
+                    setAddress(v);
+                  }}
+                  placeholder={l.t('booking.addressPlaceholder')}
+                  maxLength={200}
+                />
                 <TextField
                   label={l.t('booking.addressDetailsLabel')}
                   value={addressDetails}
@@ -556,7 +592,10 @@ const styles = StyleSheet.create({
   photo: { width: 96, height: 96, borderRadius: radii.tile, overflow: 'hidden', backgroundColor: colors.fill },
   photoAdd: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.primary, backgroundColor: colors.primaryTint },
   photoRemove: { position: 'absolute', top: 6, end: 6 },
-  mapCard: { height: 160, borderRadius: radii.card, overflow: 'hidden', backgroundColor: colors.fill, ...shadows.sm },
+  mapCard: { height: 220, borderRadius: radii.card, overflow: 'hidden', backgroundColor: colors.fill, ...shadows.sm },
+  // HomePin: a 44 px square inside 20/14/10 px padding; shift so the square's centre is the map centre.
+  pin: { position: 'absolute', top: '50%', left: '50%', transform: [{ translateX: -42 }, { translateY: -36 }] },
+  pinHint: { position: 'absolute', bottom: 10, alignSelf: 'center', backgroundColor: colors.scrim, borderRadius: radii.pill, paddingHorizontal: space.md, paddingVertical: 4 },
   locate: { alignSelf: 'flex-start' },
   schedule: { gap: space.lg },
   day: {
