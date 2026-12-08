@@ -84,6 +84,7 @@ function App() {
                 <Stack.Screen name="espace-pro" options={{ animation: 'fade' }} />
                 <Stack.Screen name="job/[id]" />
                 <Stack.Screen name="chat/[bookingId]" />
+                <Stack.Screen name="admin/verifications" />
                 <Stack.Screen name="verify-identity" options={{ animation: 'slide_from_bottom', contentStyle: { backgroundColor: colors.night } }} />
               </Stack>
             </LocaleProvider>

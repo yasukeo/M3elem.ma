@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, RotateCcw, User, type LucideIcon } from 'lucide-react-native';
+import { Briefcase, ChevronRight, CircleHelp, LogOut, MapPin, RotateCcw, ShieldCheck, User, type LucideIcon } from 'lucide-react-native';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +10,7 @@ import { Button, Card, Divider, Icon, PressableScale, showToast, Text } from '@/
 import { appConfig } from '@/config/app';
 import { changeLanguage, isExpoGo, useLanguage } from '@/i18n/direction';
 import { LANGUAGES, isRTLLanguage, type Language } from '@/i18n/languages';
-import { isLiveBackend, useMyPro } from '@/data/queries';
+import { isLiveBackend, useIsAdmin, useMyPro } from '@/data/queries';
 import { useL10n } from '@/i18n/useL10n';
 import { formatPhone } from '@/lib/phone';
 import { signOut, useAuth } from '@/stores/auth';
@@ -44,6 +44,7 @@ export default function Profile() {
   const areaKey = useUserLocation((s) => s.areaKey);
   const auth = useAuth();
   const { data: myPro } = useMyPro();
+  const isAdmin = useIsAdmin();
 
   const toPro = async () => {
     await saveSettings({ mode: 'pro' });
@@ -118,6 +119,12 @@ export default function Profile() {
             />
           )}
           <Divider inset={68} />
+          {isAdmin ? (
+            <>
+              <Row icon={ShieldCheck} label={l.t('admin.title')} onPress={() => router.push('/admin/verifications')} />
+              <Divider inset={68} />
+            </>
+          ) : null}
           <Row icon={CircleHelp} label={l.t('profile.help')} onPress={() => void Linking.openURL(`tel:${appConfig.support.phone}`)} />
           <Divider inset={68} />
           <Row
