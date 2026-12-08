@@ -346,4 +346,29 @@ await check('review: twice is refused', `select public.submit_review(${DONE}, 5:
 await exec('as other (review)', as('authenticated', OTHER));
 await check('review: someone else cannot see who rated', `select public.my_booking_review(${DONE}) r`, (r) => r[0].r === null);
 
+
+// ── Account deletion ──
+await exec('an open job on site', `reset role; insert into public.bookings (client_id, pro_id, service_id, status, address_text, location) values ('${CLIENT}', ${MYPRO}, ${SVC}, 'on_site', 'Rue Oued Ziz', extensions.st_setsrid(extensions.st_makepoint(-6.85, 33.99), 4326)::extensions.geography);`);
+await exec('as client (delete)', as('authenticated', CLIENT));
+await check('delete: refused while a job is on site', `select public.prepare_account_deletion()`, (e) => /active_jobs/.test(e?.message));
+await exec('as pro (delete)', as('authenticated', PRO));
+await check('delete: pro refused too while on site', `select public.prepare_account_deletion()`, (e) => /active_jobs/.test(e?.message));
+await exec('the job ends', `reset role; update public.bookings set status = 'completed' where status = 'on_site' and client_id = '${CLIENT}';`);
+await exec('as pro (delete 2)', as('authenticated', PRO));
+await check('delete: pro prepares deletion', `select public.prepare_account_deletion() j`, (r) => r[0].j.pro_id !== null && r[0].j.user_id === PRO);
+await exec('as anon (deleted pro)', as('anon'));
+await check('delete: listing anonymised', `select first_name, verified, is_available from public.pros_public where id = ${MYPRO}`, (r) => r[0].first_name === 'Compte' && r[0].verified === false && r[0].is_available === false);
+await check('delete: listing gone from search', `select count(*)::int n from public.nearby_pros(33.99529, -6.848845, null, 30) where id = ${MYPRO}`, (r) => r[0].n === 0);
+await exec('as client (deleted pro)', as('authenticated', CLIENT));
+await check('delete: deleted pro cannot be booked', `select public.create_booking(${MYPRO}, ${SVC}, 'Rue Oued Ziz', 33.99, -6.85, null, null, '{}', now() + interval '1 day')`, (e) => /pro_not_found|service_not_found/.test(e?.message));
+await check('delete: client still sees the past job', `select count(*)::int n from public.bookings_view where pro_id = ${MYPRO}`, (r) => r[0].n > 0);
+await exec('remove the pro auth user', `reset role; delete from auth.users where id = '${PRO}';`);
+await check('delete: identity documents rows gone', `select count(*)::int n from public.pro_verifications where pro_id = ${MYPRO}`, (r) => r[0].n === 0);
+await check('delete: pro profile gone, listing kept unowned', `select (select count(*)::int from public.profiles where id = '${PRO}') p, (select profile_id from public.pros where id = ${MYPRO}) o`, (r) => r[0].p === 0 && r[0].o === null);
+await exec('as client (leaves)', as('authenticated', CLIENT));
+await check('delete: client prepares deletion (lists own bookings)', `select jsonb_array_length(public.prepare_account_deletion() -> 'client_booking_ids') n`, (r) => r[0].n > 0);
+await exec('remove the client auth user', `reset role; delete from auth.users where id = '${CLIENT}';`);
+await check('delete: client bookings and messages removed', `select (select count(*)::int from public.bookings where client_id = '${CLIENT}') b, (select count(*)::int from public.messages where sender_id = '${CLIENT}') m`, (r) => r[0].b === 0 && r[0].m === 0);
+await check('delete: their reviews stay, anonymous', `select count(*)::int n from public.reviews where body = 'Rapide et propre' and author_id is null`, (r) => r[0].n === 1);
+
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');
