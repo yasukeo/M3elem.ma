@@ -644,4 +644,21 @@ export const supabaseRepository: Repository = {
   getVerificationPhotoUrls(paths) {
     return signedUrls('pro-verification', paths);
   },
+
+  // ── Reviews ───────────────────────────────────────────────────────────────
+  async getMyReview(bookingId) {
+    const { data, error } = await requireSupabase().rpc('my_booking_review', { p_booking_id: bookingId });
+    if (error) throw error;
+    return typeof data === 'number' ? data : null;
+  },
+
+  async submitReview(bookingId, rating, body, language) {
+    const { error } = await requireSupabase().rpc('submit_review', {
+      p_booking_id: bookingId,
+      p_rating: rating,
+      p_body: body.trim() || null,
+      p_language: language,
+    });
+    if (error) throw error;
+  },
 };

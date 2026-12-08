@@ -478,5 +478,19 @@
     "errOwnListing": "Vous ne pouvez pas valider votre propre fiche.",
     "errReason": "Indiquez un motif pour que le pro sache quoi corriger.",
     "errGeneric": "Action impossible. Réessayez."
+  },
+  "review": {
+    "title": "Comment s’est passée l’intervention de {{name}} ?",
+    "a11y": "Note : {{value}} sur 5",
+    "level1": "Décevant",
+    "level2": "Moyen",
+    "level3": "Correct",
+    "level4": "Très bien",
+    "level5": "Excellent",
+    "placeholder": "Un mot pour les prochains clients (facultatif)",
+    "send": "Publier mon avis",
+    "thanks": "Merci, votre avis aide les autres clients.",
+    "already": "Vous avez déjà noté cette intervention.",
+    "error": "Votre avis n’a pas pu être publié. Réessayez."
   }
 }

@@ -478,5 +478,19 @@
     "errOwnListing": "No puedes validar tu propia ficha.",
     "errReason": "Indica un motivo para que el profesional sepa qué corregir.",
     "errGeneric": "No se ha podido. Inténtalo de nuevo."
+  },
+  "review": {
+    "title": "¿Qué tal fue el trabajo de {{name}}?",
+    "a11y": "Nota: {{value}} de 5",
+    "level1": "Decepcionante",
+    "level2": "Regular",
+    "level3": "Correcto",
+    "level4": "Muy bien",
+    "level5": "Excelente",
+    "placeholder": "Unas palabras para los próximos clientes (opcional)",
+    "send": "Publicar mi opinión",
+    "thanks": "Gracias, tu opinión ayuda a otros clientes.",
+    "already": "Ya has valorado este trabajo.",
+    "error": "No se ha podido publicar tu opinión. Inténtalo de nuevo."
   }
 }

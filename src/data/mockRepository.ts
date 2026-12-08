@@ -16,6 +16,7 @@ const messageListeners = new Set<(bookingId: string) => void>();
 const MOCK_PRO_SENDER = 'mock-pro';
 const me = () => useAuth.getState().userId ?? 'mock-me';
 const emitMessage = (bookingId: string) => messageListeners.forEach((fn) => fn(bookingId));
+const myRatings = new Map<string, number>();
 const ONGOING = new Set<Booking['status']>(['pending', 'confirmed', 'en_route', 'on_site']);
 const PRO_MODE_UNAVAILABLE = 'pro_mode_requires_supabase';
 
@@ -241,5 +242,13 @@ export const mockRepository: Repository = {
   },
   async getVerificationPhotoUrls() {
     return {};
+  },
+
+  async getMyReview(bookingId) {
+    return tick(myRatings.get(bookingId) ?? null);
+  },
+  async submitReview(bookingId, rating) {
+    myRatings.set(bookingId, rating);
+    return tick(undefined);
   },
 };

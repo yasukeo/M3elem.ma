@@ -478,5 +478,19 @@
     "errOwnListing": "You can’t approve your own listing.",
     "errReason": "Give a reason so the pro knows what to fix.",
     "errGeneric": "That didn’t work. Try again."
+  },
+  "review": {
+    "title": "How did {{name}}’s job go?",
+    "a11y": "Rating: {{value}} out of 5",
+    "level1": "Disappointing",
+    "level2": "Average",
+    "level3": "Fine",
+    "level4": "Very good",
+    "level5": "Excellent",
+    "placeholder": "A few words for future clients (optional)",
+    "send": "Post my review",
+    "thanks": "Thanks, your review helps other clients.",
+    "already": "You already rated this job.",
+    "error": "Your review couldn’t be posted. Try again."
   }
 }

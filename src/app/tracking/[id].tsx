@@ -17,6 +17,7 @@ import { StepProgress } from '@/components/StepProgress';
 import { Button, EmptyState, IconButton, showToast, Text } from '@/components/ui';
 import { appConfig } from '@/config/app';
 import { repo, useBooking, useCancelBooking, useConversations, usePro } from '@/data/queries';
+import { ReviewPrompt } from '@/features/tracking/ReviewPrompt';
 import { stepFor, useTrackingFeed } from '@/features/tracking/useTrackingFeed';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay, initials } from '@/lib/format';
@@ -248,6 +249,8 @@ export default function Tracking() {
           {ongoing && feed.status !== 'on_site' ? (
             <Button label={l.t('tracking.cancel')} variant="danger" size="md" onPress={onCancel} loading={cancel.isPending} />
           ) : null}
+
+          {feed.status === 'completed' && repo.live ? <ReviewPrompt bookingId={booking.id} proId={pro.id} proName={shortName} /> : null}
 
           {feed.status === 'cancelled' && booking.cancelledByPro ? (
             <Button

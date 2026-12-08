@@ -366,6 +366,28 @@ export function useVerificationPhotoUrls(paths: string[]) {
   });
 }
 
+// ── Reviews ─────────────────────────────────────────────────────────────────
+
+export function useMyReview(bookingId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['reviews', 'mine', bookingId ?? ''] as const,
+    queryFn: () => repo.getMyReview(bookingId ?? ''),
+    enabled: !!bookingId && enabled,
+  });
+}
+
+export function useSubmitReview(bookingId: string, proId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rating, body, language }: { rating: number; body: string; language: string }) => repo.submitReview(bookingId, rating, body, language),
+    onSuccess: (_d, { rating }) => {
+      qc.setQueryData(['reviews', 'mine', bookingId], rating);
+      void qc.invalidateQueries({ queryKey: qk.reviews(proId) });
+      void qc.invalidateQueries({ queryKey: qk.pro(proId) });
+    },
+  });
+}
+
 export type { Conversation };
 
 export const isLiveBackend = repo.live;

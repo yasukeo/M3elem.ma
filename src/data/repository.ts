@@ -88,4 +88,9 @@ export interface Repository {
   adminReviewVerification(id: string, approve: boolean, reason?: string): Promise<void>;
   /** Short-lived URLs for identity documents (owner pro or admin only), keyed by path. */
   getVerificationPhotoUrls(paths: string[]): Promise<Record<string, string>>;
+
+  // ── Reviews written in the app ──
+  /** The rating this client gave to a booking, or null. */
+  getMyReview(bookingId: string): Promise<number | null>;
+  submitReview(bookingId: string, rating: number, body: string, language: string): Promise<void>;
 }
