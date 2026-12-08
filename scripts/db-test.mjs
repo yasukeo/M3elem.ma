@@ -223,4 +223,23 @@ await check('other: chat photo hidden', `select count(*)::int n from storage.obj
 await exec('as client (read 2)', as('authenticated', CLIENT));
 await check('client: own message shows as read', `select read_at is not null r from public.messages where sender_id = '${CLIENT}'`, (r) => r.length === 1 && r[0].r === true);
 
+
+// ── Job code: brute force is locked out ──
+await exec('stash chat booking', `reset role; create temp table chat_bk as select id from public.bookings where pro_id = ${MYPRO} and status = 'pending'; grant select on chat_bk to authenticated;`);
+const JOB = '(select id from chat_bk)';
+await exec('as pro (code lock)', as('authenticated', PRO));
+await check('pro: accept chat job', `select public.update_booking_status(${JOB}, 'confirmed')`, (r) => r.length === 1);
+await check('pro: drive to chat job', `select public.update_booking_status(${JOB}, 'en_route')`, (r) => r.length === 1);
+await check('pro: arrive at chat job', `select public.update_booking_status(${JOB}, 'on_site')`, (r) => r.length === 1);
+await exec('stash code 2', `reset role; create temp table code_stash2 as select security_code c, lpad(((security_code::int + 1) % 10000)::text, 4, '0') w from public.booking_secrets where booking_id = ${JOB}; grant select on code_stash2 to authenticated;`);
+await check('codes are 4 digits', `select count(*)::int n from public.booking_secrets where security_code !~ '^[0-9]{4}$'`, (r) => r[0].n === 0);
+await exec('as pro (guess)', as('authenticated', PRO));
+for (let i = 1; i <= 5; i++) {
+  await check(`pro: wrong code #${i} refused`, `select public.verify_security_code(${JOB}, (select w from code_stash2)) ok`, (r) => r[0].ok === false);
+}
+await check('pro: locked after 5 wrong codes, even with the right one', `select public.verify_security_code(${JOB}, (select c from code_stash2))`, (e) => e instanceof Error && /code_locked/.test(e.message));
+await exec('lock expires', `reset role; update public.booking_secrets set locked_until = now() - interval '1 second' where booking_id = ${JOB};`);
+await exec('as pro (after lock)', as('authenticated', PRO));
+await check('pro: right code works once the lock is over', `select public.verify_security_code(${JOB}, (select c from code_stash2)) ok`, (r) => r[0].ok === true);
+
 console.log(process.exitCode ? '\nSOME CHECKS FAILED' : '\nALL CHECKS PASSED');

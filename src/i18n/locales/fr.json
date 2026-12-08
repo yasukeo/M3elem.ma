@@ -373,7 +373,8 @@
     "availableSubV2": "Les clients proches vous voient",
     "pausedSub": "Vous ne recevez plus de demandes",
     "weekdays": "L,M,M,J,V,S,D",
-    "tabMessages": "Messages"
+    "tabMessages": "Messages",
+    "codeLocked": "Trop d’essais. Réessayez dans 15 minutes, ou demandez au client de relire son code."
   },
   "chat": {
     "placeholder": "Écrire un message…",

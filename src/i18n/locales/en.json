@@ -373,7 +373,8 @@
     "availableSubV2": "Nearby clients can see you",
     "pausedSub": "You won’t get new requests",
     "weekdays": "M,T,W,T,F,S,S",
-    "tabMessages": "Messages"
+    "tabMessages": "Messages",
+    "codeLocked": "Too many tries. Try again in 15 minutes, or ask the client to read their code again."
   },
   "chat": {
     "placeholder": "Write a message…",

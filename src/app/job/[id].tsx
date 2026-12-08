@@ -19,6 +19,7 @@ import { jobStatus } from '@/features/pro/JobCard';
 import { useShareLocation } from '@/features/pro/useShareLocation';
 import { useL10n } from '@/i18n/useL10n';
 import { formatClock, formatDay } from '@/lib/format';
+import { serverErrorCode } from '@/lib/errors';
 import { formatPhone } from '@/lib/phone';
 import { colors, fontFamily, radii, space, zellige } from '@/theme';
 
@@ -68,8 +69,8 @@ export default function JobDetail() {
   const run = async (a: Parameters<typeof action.mutateAsync>[0]) => {
     try {
       return await action.mutateAsync(a);
-    } catch {
-      showToast(l.t('proMode.actionError'));
+    } catch (e) {
+      showToast(serverErrorCode(e) === 'code_locked' ? l.t('proMode.codeLocked') : l.t('proMode.actionError'));
       return false;
     }
   };
