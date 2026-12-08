@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { CheckCircle2, Inbox, ShieldAlert, Star, Wrench } from 'lucide-react-native';
+import { CheckCircle2, Inbox, Star, Wrench } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, Keyframe } from 'react-native-reanimated';
@@ -13,6 +13,7 @@ import { useMyPro, usePro, useProBookings, useSetAvailability } from '@/data/que
 import type { Booking } from '@/data/types';
 import { AvailabilitySwitch } from '@/features/pro/AvailabilitySwitch';
 import { JobCard } from '@/features/pro/JobCard';
+import { VerificationCard } from '@/features/pro/VerificationCard';
 import { useL10n } from '@/i18n/useL10n';
 import { initials } from '@/lib/format';
 import { colors, radii, space } from '@/theme';
@@ -143,14 +144,7 @@ export default function ProRequests() {
               />
             </Animated.View>
 
-            {!myPro.verified ? (
-              <View style={styles.review}>
-                <Icon icon={ShieldAlert} size={18} color="accent" />
-                <Text variant="label" color="white" style={styles.flex}>
-                  {l.t('proMode.underReview')}
-                </Text>
-              </View>
-            ) : null}
+            <VerificationCard verified={myPro.verified} />
 
             <SegmentedControl
               tone="night"
@@ -187,6 +181,5 @@ const styles = StyleSheet.create({
   barCol: { flex: 1, alignItems: 'center', gap: 6 },
   barSlot: { height: 44, width: '100%', justifyContent: 'flex-end' },
   bar: { width: '100%', borderRadius: 8, transformOrigin: 'bottom' },
-  review: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, paddingHorizontal: space.lg, borderRadius: radii.pill, backgroundColor: colors.nightCard },
   sep: { height: space.md },
 });

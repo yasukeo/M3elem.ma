@@ -60,7 +60,9 @@ export default function ProAccount() {
               {myPro.verified ? (
                 <Tag label={l.t('proMode.verified')} tone="primary" icon={BadgeCheck} size="sm" />
               ) : (
-                <Tag label={l.t('proMode.unverified')} tone="night" icon={ShieldAlert} size="sm" />
+                <PressableScale onPress={() => router.push('/verify-identity')} accessibilityLabel={l.t('verify.bannerCta')}>
+                  <Tag label={l.t('verify.bannerCta')} tone="accent" icon={ShieldAlert} size="sm" />
+                </PressableScale>
               )}
               {myPro.reviewsCount ? <Tag label={l.rating(myPro.rating)} tone="accent" icon={Star} size="sm" /> : null}
             </View>
